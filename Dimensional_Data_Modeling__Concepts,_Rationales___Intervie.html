@@ -1,0 +1,2614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="artifact-type" content="narrative">
+<meta name="design-style" content="carbon">
+<title>Dimensional Data Modeling: Concepts, Rationales &amp; Interview Practice</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+
+  /* 1. Carbon style tokens */
+  --background: #ffffff;
+  --surface-container-low: #f4f4f4;
+  --surface-container: #f4f4f4;
+  --surface-container-high: #e0e0e0;
+
+  --on-surface: #161616;
+  --on-surface-variant: #525252;
+
+  --outline: #8d8d8d;
+  --outline-variant: #e0e0e0;
+
+  --primary: #0f62fe;
+  --primary-hover: #0043ce;
+  --on-primary: #ffffff;
+  --primary-container: #d0e2ff;
+  --on-primary-container: #161616;
+  --secondary: #6f6f6f;
+  --tertiary: #198038;
+  --tertiary-container: #defbe6;
+  --error: #da1e28;
+  --error-container: #fff1f1;
+  --on-error: #ffffff;
+
+  --data-1: #0f62fe;
+  --data-2: #6929c4;
+  --data-3: #005d5d;
+  --data-4: #9f1853;
+  --data-context: #8d8d8d;
+
+  --font-headline: 'IBM Plex Sans', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --font-label: 'IBM Plex Mono', monospace;
+
+  --rounded: 0.125rem;
+  --rounded-lg: 0.25rem;
+  --rounded-full: 0.75rem;
+
+  --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+  --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+  --rule: 1px solid var(--outline-variant);
+  --field-rule: 1px solid var(--outline);
+  --indicator: 2px solid var(--primary);
+
+  /* 2. Shared foundation tokens */
+  --positive: #198038;
+  --warning: #b28600;
+  --warning-container: #fcf4d6;
+  --focus: #0f62fe;
+
+  /* Narrative type scale */
+  --display-size: clamp(2.25rem, 1.4rem + 3vw, 3.5rem);
+  --headline-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.25rem);
+  --subhead-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --body-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --label-size: 0.75rem;
+
+  /* Spacing scale (4pt base) */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+}
+
+/* Base reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  overflow-x: clip;
+  margin: 0;
+  padding: 0;
+  background: var(--background);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+header { position: static !important; }
+
+.page-grid {
+  display: grid;
+  gap: var(--space-xl);
+  padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+  max-width: 1200px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+.page-grid * { min-width: 0; }
+
+/* Focus ring */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Carbon typography & defining treatments */
+.label {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--on-surface-variant);
+  display: block;
+}
+
+.headline {
+  font-family: var(--font-headline);
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--on-surface);
+}
+.headline strong {
+  font-weight: 600;
+}
+
+.display-title {
+  font-size: var(--display-size);
+  line-height: 1.1;
+  margin-top: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.section-title {
+  font-size: var(--headline-size);
+  margin-top: var(--space-xs);
+  margin-bottom: var(--space-sm);
+}
+
+.subhead {
+  font-family: var(--font-headline);
+  font-size: var(--subhead-size);
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0 0 var(--space-sm) 0;
+  color: var(--on-surface);
+}
+
+.lede {
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  color: var(--on-surface-variant);
+  max-width: 65ch;
+  margin: 0 0 var(--space-lg) 0;
+  line-height: 1.5;
+}
+
+p {
+  margin: 0 0 var(--space-md) 0;
+  max-width: 65ch;
+}
+p:last-child { margin-bottom: 0; }
+
+.section-head {
+  border-bottom: var(--rule);
+  padding-bottom: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.section-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding-top: var(--space-md);
+}
+
+/* Flat gray layers (Carbon treatment 1) */
+.layer {
+  background: var(--surface-container);
+  border-radius: 0;
+  padding: var(--space-lg);
+}
+.layer-compact {
+  background: var(--surface-container);
+  border-radius: 0;
+  padding: var(--space-md);
+}
+.layer .layer,
+.layer .layer-nested {
+  background: var(--surface-container-high);
+  padding: var(--space-md);
+}
+.layer-white {
+  background: var(--background);
+  border: var(--rule);
+  padding: var(--space-md);
+}
+
+/* Hairline list */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.list > * + * {
+  border-top: var(--rule);
+  padding-top: var(--space-sm);
+}
+
+/* Key-value tile */
+.key-tile {
+  background: var(--surface-container);
+  padding: var(--space-md);
+  border-bottom: var(--indicator);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.stat-tile {
+  background: var(--surface-container);
+  padding: var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+.key-value {
+  font-family: var(--font-label);
+  font-weight: 300;
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  line-height: 1.1;
+  color: var(--on-surface);
+}
+.helper-text {
+  font-size: 0.875rem;
+  color: var(--on-surface-variant);
+  line-height: 1.45;
+  max-width: 65ch;
+}
+
+/* Asymmetric grids */
+.split-8-4 {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+.split-5-7 {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+.split-6-6 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-md);
+}
+.tile-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: var(--space-md);
+}
+
+/* Header & Progress Rail */
+.site-header {
+  border-bottom: var(--rule);
+  padding-bottom: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+.header-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  border-bottom: var(--rule);
+  padding-bottom: var(--space-sm);
+}
+
+.mastery-bar-wrap {
+  background: var(--surface-container);
+  padding: var(--space-md);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-md);
+  align-items: center;
+  border-left: 3px solid var(--primary);
+}
+.mastery-progress-track {
+  width: 100%;
+  height: 6px;
+  background: var(--surface-container-high);
+  margin-top: var(--space-xs);
+  overflow: hidden;
+}
+.mastery-progress-fill {
+  height: 100%;
+  background: var(--primary);
+  width: 0%;
+  transition: width var(--dur-short) var(--ease-out);
+}
+.mastery-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  align-items: center;
+}
+
+/* Quick Jump Index (in-flow, non-sticky) */
+.toc-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+  padding-top: var(--space-xs);
+}
+.toc-link {
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-variant);
+  text-decoration: none;
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--surface-container);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.toc-link:hover {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+}
+
+/* Tags (only rounded element per Carbon) */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--rounded-full);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font-family: var(--font-body);
+  font-size: var(--label-size);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tag-neutral {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+}
+.tag-success {
+  background: var(--tertiary-container);
+  color: var(--on-surface);
+}
+.tag-error {
+  background: var(--error-container);
+  color: var(--on-surface);
+}
+
+/* Buttons (Carbon square corners, 44px+ touch target) */
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+.btn {
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  min-height: 44px;
+  padding: var(--space-sm) var(--space-xl) var(--space-sm) var(--space-md);
+  border-radius: 0;
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  text-align: left;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+.btn-compact {
+  min-height: 40px;
+  padding: var(--space-xs) var(--space-md);
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+.btn-secondary {
+  background: var(--background);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--surface-container);
+}
+.btn-ghost {
+  background: transparent;
+  color: var(--primary);
+  padding-right: var(--space-md);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-container);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Tabs (Carbon: plain text over gray 20 baseline, active gets 2px blue bottom bar + 600 weight) */
+.tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: var(--rule);
+  gap: var(--space-xs);
+}
+.tab-btn {
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--on-surface-variant);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: var(--space-sm) var(--space-md);
+  min-height: 44px;
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out);
+}
+.tab-btn:hover {
+  color: var(--on-surface);
+  background: var(--surface-container);
+}
+.tab-btn.is-active {
+  color: var(--on-surface);
+  font-weight: 600;
+  border-bottom: var(--indicator);
+}
+
+/* Inputs & Selects (Carbon: 40px tall, gray 10 fill, bottom rule) */
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  align-items: end;
+}
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  flex: 1 1 200px;
+}
+.field-label {
+  font-size: var(--label-size);
+  font-weight: 500;
+  color: var(--on-surface-variant);
+}
+.field-control {
+  height: 44px;
+  background: var(--surface-container);
+  border: 0;
+  border-bottom: var(--field-rule);
+  border-radius: var(--rounded) var(--rounded) 0 0;
+  padding: 0 var(--space-md);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  color: var(--on-surface);
+  width: 100%;
+}
+select.field-control {
+  padding-right: var(--space-xl);
+  cursor: pointer;
+}
+.field-control:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* Notifications (Carbon: gray 10 strip with 3px left bar) */
+.notice {
+  background: var(--surface-container);
+  border-left: 3px solid var(--primary);
+  padding: var(--space-md);
+  display: flex;
+  gap: var(--space-sm);
+  align-items: flex-start;
+}
+.notice-success {
+  border-left-color: var(--tertiary);
+}
+.notice-error {
+  border-left-color: var(--error);
+}
+.notice-warning {
+  border-left-color: var(--warning);
+}
+.notice-icon {
+  flex: 0 0 auto;
+  margin-top: var(--space-xs);
+}
+.notice-info .notice-icon { color: var(--primary); }
+.notice-success .notice-icon { color: var(--tertiary); }
+.notice-error .notice-icon { color: var(--error); }
+.notice-warning .notice-icon { color: var(--warning); }
+
+code {
+  font-family: var(--font-label);
+  font-size: 0.875em;
+  background: var(--surface-container-high);
+  padding: 0 var(--space-xs);
+}
+
+/* Code / SQL blocks */
+.sql-block {
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  background: var(--background);
+  border: var(--rule);
+  border-left: 3px solid var(--on-surface);
+  padding: var(--space-md);
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--on-surface);
+  margin: 0;
+}
+
+/* Tables (Carbon: zebra striping gray 10, gray 20 header, mono uppercase headers) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-top: var(--rule);
+  border-bottom: var(--rule);
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+.data-table th {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: var(--rule);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: var(--space-sm) var(--space-md);
+  border-bottom: var(--rule);
+  vertical-align: top;
+}
+.data-table tbody tr:nth-child(even) {
+  background: var(--surface-container);
+}
+.data-table tbody tr.row-selected {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.data-table tbody tr.row-dimmed {
+  color: var(--on-surface-variant);
+}
+.num-col {
+  font-family: var(--font-label);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mono-cell {
+  font-family: var(--font-label);
+  font-size: 0.8125rem;
+}
+
+/* Interactive Option Lists (Practice quizzes & choices) */
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+.choice-btn {
+  width: 100%;
+  text-align: left;
+  background: var(--background);
+  border: 1px solid var(--outline-variant);
+  padding: var(--space-md);
+  min-height: 44px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  color: var(--on-surface);
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.choice-btn:hover {
+  background: var(--surface-container);
+}
+.choice-btn.is-picked {
+  border-left: 3px solid var(--primary);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.choice-btn.is-correct {
+  border-left: 3px solid var(--tertiary);
+  background: var(--tertiary-container);
+  color: var(--on-surface);
+}
+.choice-btn.is-wrong {
+  border-left: 3px solid var(--error);
+  background: var(--error-container);
+  color: var(--on-surface);
+}
+
+/* Toggle Switch Row (Clarifying questions) */
+.toggle-card {
+  background: var(--background);
+  border: var(--rule);
+  padding: var(--space-md);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.toggle-card:hover {
+  background: var(--surface-container);
+}
+.toggle-card.is-enabled {
+  border-left: 3px solid var(--primary);
+  background: var(--surface-container);
+}
+.toggle-pill {
+  flex: 0 0 auto;
+  font-family: var(--font-label);
+  font-size: var(--label-size);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+  text-transform: uppercase;
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+}
+.toggle-card.is-enabled .toggle-pill {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* SVG ER Diagram styling */
+.er-canvas-wrap {
+  background: var(--background);
+  border: var(--rule);
+  padding: var(--space-md);
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.er-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.er-node-rect {
+  fill: var(--background);
+  stroke: var(--on-surface);
+  stroke-width: 1.5;
+}
+.er-node-fact-rect {
+  fill: var(--primary-container);
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+.er-node-snow-rect {
+  fill: var(--surface-container);
+  stroke: var(--data-2);
+  stroke-width: 1.5;
+}
+.er-node-header {
+  fill: var(--on-surface);
+}
+.er-node-fact-header {
+  fill: var(--primary);
+}
+.er-node-snow-header {
+  fill: var(--data-2);
+}
+.er-line {
+  stroke: var(--outline);
+  stroke-width: 1.5;
+  fill: none;
+}
+.er-line-active {
+  stroke: var(--primary);
+  stroke-width: 2;
+  fill: none;
+}
+.er-line-snow {
+  stroke: var(--data-2);
+  stroke-width: 1.75;
+  stroke-dasharray: 4 3;
+  fill: none;
+}
+.er-text-title {
+  font-family: var(--font-label);
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--on-primary);
+}
+.er-text-col {
+  font-family: var(--font-label);
+  font-size: 10px;
+  fill: var(--on-surface);
+}
+.er-text-card {
+  font-family: var(--font-label);
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--on-surface-variant);
+}
+
+/* Checklist items */
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--surface-container);
+  cursor: pointer;
+  min-height: 44px;
+  border-left: 3px solid transparent;
+  transition: background-color var(--dur-micro) var(--ease-out);
+}
+.check-item:hover {
+  background: var(--surface-container-high);
+}
+.check-item.is-checked {
+  border-left-color: var(--tertiary);
+}
+.check-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+/* Step badge */
+.step-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--space-md);
+  align-items: start;
+}
+.step-num {
+  width: 44px;
+  height: 44px;
+  background: var(--on-surface);
+  color: var(--background);
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Why callout strip */
+.why-box {
+  background: var(--background);
+  border: var(--rule);
+  border-left: 3px solid var(--data-2);
+  padding: var(--space-md);
+}
+
+/* Container queries for dense schema cards */
+.schema-card-wrap {
+  container-type: inline-size;
+}
+@container (min-width: 540px) {
+  .schema-card-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+}
+@container (max-width: 539px) {
+  .schema-card-split {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+  }
+}
+
+/* Footer */
+.site-footer {
+  border-top: var(--rule);
+  padding-top: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* Mobile breakpoint */
+@media (max-width: 640px) {
+  .page-grid {
+    padding: var(--space-md) var(--space-sm) var(--space-2xl);
+    gap: var(--space-lg);
+  }
+  .split-8-4,
+  .split-5-7,
+  .split-6-6 {
+    grid-template-columns: 1fr;
+  }
+  .mastery-bar-wrap {
+    grid-template-columns: 1fr;
+  }
+  .btn {
+    width: 100%;
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<main class="page-grid">
+
+  <!-- HEADER & MASTERY TRACKER -->
+  <header class="site-header">
+    <div class="header-meta-row">
+      <span class="label">Data Engineering Field Guide &amp; Practice Workbench</span>
+      <span class="label">Kimball Dimensional Modeling &middot; SQL Validation</span>
+    </div>
+
+    <div>
+      <h1 class="headline display-title">Dimensional <strong>Data Modeling</strong></h1>
+      <p class="lede">
+        Every table in a production data warehouse exists to answer a specific business question cleanly. Learn how to move from ambiguous product prompts to Star schemas, Slowly Changing Dimensions, and resilient SQL—with explicit architectural rationales for <strong>why each pattern is used</strong> and hands-on practice across real systems.
+      </p>
+    </div>
+
+    <nav class="toc-strip" aria-label="Section index">
+      <a class="toc-link" href="#sec-interviews">01 Interview Modes</a>
+      <a class="toc-link" href="#sec-kimball">02 Facts &amp; Dimensions</a>
+      <a class="toc-link" href="#sec-schemas">03 Star vs. Snowflake</a>
+      <a class="toc-link" href="#sec-scd">04 Slowly Changing Dims</a>
+      <a class="toc-link" href="#sec-method">05 4-Step Method</a>
+      <a class="toc-link" href="#sec-domains">06 Domain Practice Labs</a>
+      <a class="toc-link" href="#sec-rubric">07 Interview Rubric</a>
+    </nav>
+
+    <div class="mastery-bar-wrap" id="mastery-panel">
+      <div>
+        <span class="label">Interactive Practice Progress</span>
+        <div class="mastery-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="mastery-progressbar">
+          <div class="mastery-progress-fill" id="mastery-fill"></div>
+        </div>
+        <p class="helper-text" id="mastery-hint" style="margin-top: var(--space-xs); margin-bottom: 0;">
+          Complete the Metric Translator, Domain Challenges, and Rubric Check below to save your progress.
+        </p>
+      </div>
+      <div class="mastery-stats">
+        <div>
+          <span class="label">Completed</span>
+          <span class="key-value" id="mastery-score">0 / 19</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-compact" id="btn-reset-progress" onclick="handleResetProgress(this)">
+          Reset progress
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SECTION 01: INTERVIEW MODES & PRACTICE 1 -->
+  <section id="sec-interviews" class="section-block">
+    <div class="section-head">
+      <span class="label">01 &middot; The Core Purpose</span>
+      <h2 class="headline section-title">Two ways interviews test data modeling—and <strong>why metrics dictate tables</strong></h2>
+    </div>
+
+    <div class="split-6-6">
+      <div class="layer">
+        <span class="label">Question Type A</span>
+        <h3 class="subhead" style="margin-top: var(--space-xs);">Direct Data Model Design</h3>
+        <p>
+          The interviewer names a system you already know—a ride-hailing platform, a food delivery app, a social network, or a library management system—and asks: <em>&ldquo;Design a data model for Uber.&rdquo;</em>
+        </p>
+        <div class="why-box">
+          <span class="label">Why This Is Asked</span>
+          <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: 0;">
+            Tests whether you can impose structure on an open-ended domain: scoping the business process, isolating events from entities, defining primary/foreign keys, and avoiding unqueryable monoliths.
+          </p>
+        </div>
+      </div>
+
+      <div class="layer">
+        <span class="label">Question Type B</span>
+        <h3 class="subhead" style="margin-top: var(--space-xs);">Product Sense + Metrics &rarr; Data Model</h3>
+        <p>
+          The prompt begins with a business goal—for example, launching a <strong>secondhand bookstore app</strong>. You first define the success metrics (daily sales, DAU/MAU, visitor count, time spent in app), then build tables that compute them in simple SQL.
+        </p>
+        <div class="why-box">
+          <span class="label">Why Metrics Come First</span>
+          <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: 0;">
+            A table without a metric is guesswork. If you only model <code>fact_orders</code>, you can compute daily sales—but you cannot measure DAU or session duration because non-buying visitors leave no order row.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PRACTICE 1: METRIC-TO-TABLE TRANSLATOR -->
+    <div class="layer" id="practice-1">
+      <div class="section-head" style="margin-bottom: var(--space-md);">
+        <span class="label">Practice Lab 01 &middot; Secondhand Bookstore App</span>
+        <h3 class="subhead" style="margin: var(--space-xs) 0 0 0;">Map each product metric to the right Fact table and grain</h3>
+      </div>
+
+      <p class="helper-text" style="margin-bottom: var(--space-md);">
+        Select a business metric below, choose which fact table and row grain can compute it without losing data, and validate your choice to see the SQL proof and architectural rationale.
+      </p>
+
+      <div class="tab-bar" role="tablist" aria-label="Bookstore metrics">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="m-tab-0" onclick="selectMetricLab(0)">Daily Sales ($)</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="m-tab-1" onclick="selectMetricLab(1)">Daily Active Users (DAU)</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="m-tab-2" onclick="selectMetricLab(2)">Avg. App Duration</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="m-tab-3" onclick="selectMetricLab(3)">Category Revenue Mix</button>
+      </div>
+
+      <div class="split-5-7" style="margin-top: var(--space-lg);">
+        <div class="layer-white">
+          <span class="label">Target Question</span>
+          <p id="metric-question" style="font-weight: 600; margin-top: var(--space-xs); margin-bottom: var(--space-md);"></p>
+
+          <div class="form-row" style="flex-direction: column; align-items: stretch;">
+            <div class="field-group" style="flex: none;">
+              <label class="field-label" for="select-fact-table">1. Primary Fact Table</label>
+              <select class="field-control" id="select-fact-table">
+                <option value="">Select a fact table...</option>
+                <option value="fact_orders">fact_orders (purchase transactions)</option>
+                <option value="fact_sessions">fact_sessions (app logins &amp; activity)</option>
+              </select>
+            </div>
+
+            <div class="field-group" style="flex: none;">
+              <label class="field-label" for="select-dim-join">2. Required Dimension Join</label>
+              <select class="field-control" id="select-dim-join">
+                <option value="">Select primary context dimension...</option>
+                <option value="dim_date">dim_date (calendar day / month)</option>
+                <option value="dim_book">dim_book + dim_date (book metadata &amp; category)</option>
+                <option value="none">No dimension required (grain is already user + session)</option>
+              </select>
+            </div>
+
+            <div class="btn-row" style="margin-top: var(--space-xs);">
+              <button type="button" class="btn btn-primary btn-compact" onclick="checkMetricLab()">Validate Model Choice</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="metric-feedback-panel" class="layer-white">
+          <span class="label">Diagnostic &amp; SQL Proof</span>
+          <p class="helper-text" style="margin-top: var(--space-sm);">
+            Pick a fact table and dimension join on the left, then click <strong>Validate Model Choice</strong> to inspect why that structure works and see the resulting SQL query.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 02: KIMBALL BUILDING BLOCKS -->
+  <section id="sec-kimball" class="section-block">
+    <div class="section-head">
+      <span class="label">02 &middot; Kimball&rsquo;s Dimensional Modeling</span>
+      <h2 class="headline section-title">Facts record <strong>what happened</strong>; dimensions explain <strong>who, what, when, and where</strong></h2>
+    </div>
+
+    <div class="split-8-4">
+      <div>
+        <p>
+          In Kimball&rsquo;s architecture (detailed in the opening three chapters of <em>The Data Warehouse Toolkit</em>), tables are deliberately split into two roles instead of storing everything in one giant spreadsheet-like table.
+        </p>
+        <p>
+          Imagine recording grocery orders. An order is a measurable transaction, so it lives in <code>fact_orders</code> containing foreign keys and numeric measures (<code>quantity</code>, <code>total_amount</code>). Every descriptive question around that event—<strong>who</strong> bought it, <strong>what</strong> item was purchased, <strong>when</strong> it happened, and <strong>where</strong> it was fulfilled—moves into four dedicated dimension tables: <code>dim_customer</code>, <code>dim_product</code>, <code>dim_date</code>, and <code>dim_store</code>.
+        </p>
+      </div>
+
+      <div class="layer">
+        <span class="label">Why Split Facts From Dimensions?</span>
+        <div class="list" style="margin-top: var(--space-sm);">
+          <div>
+            <strong>1. Eliminates text repetition:</strong>
+            <span class="helper-text">Storing product names and customer cities on 100M order rows wastes storage and slows scans. Foreign key integers keep the fact table narrow.</span>
+          </div>
+          <div>
+            <strong>2. Single update point:</strong>
+            <span class="helper-text">When a store manager or product title changes, you update one row in <code>dim_store</code> rather than rewriting millions of historical order rows.</span>
+          </div>
+          <div>
+            <strong>3. Fast group-by filtering:</strong>
+            <span class="helper-text">Analytics queries filter small dimension tables first (e.g. <code>category = &lsquo;Dairy&rsquo;</code>) and join cleanly onto indexed keys.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4 CONTEXT QUESTIONS TABLE -->
+    <div class="tile-row">
+      <div class="key-tile">
+        <span class="label">Who Placed It</span>
+        <span class="subhead" style="margin: 0;"><code>dim_customer</code></span>
+        <span class="helper-text">Customer ID, name, segment, city, signup date. Links N:1 to <code>fact_orders</code>.</span>
+      </div>
+      <div class="key-tile">
+        <span class="label">What Was Ordered</span>
+        <span class="subhead" style="margin: 0;"><code>dim_product</code></span>
+        <span class="helper-text">Product ID, SKU, size, color, weight, category metadata.</span>
+      </div>
+      <div class="key-tile">
+        <span class="label">When It Happened</span>
+        <span class="subhead" style="margin: 0;"><code>dim_date</code></span>
+        <span class="helper-text">Date key, day of week, fiscal quarter, holiday flag. Avoids expensive runtime date math.</span>
+      </div>
+      <div class="key-tile">
+        <span class="label">Where It Happened</span>
+        <span class="subhead" style="margin: 0;"><code>dim_store</code></span>
+        <span class="helper-text">Store ID, region, store format, zip code, opening date.</span>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE 4 FACT TABLE TYPES -->
+    <div class="layer">
+      <span class="label">Choosing the Right Fact Table Archetype</span>
+      <h3 class="subhead" style="margin-top: var(--space-xs);">Why not every fact table stores a single event</h3>
+      <p class="helper-text" style="margin-bottom: var(--space-md);">
+        Interviewers look for whether you know the four Kimball fact patterns and <strong>why</strong> a workflow or state problem breaks a simple transaction table. Select each archetype to inspect its grain, sample data, and rationale.
+      </p>
+
+      <div class="tab-bar" role="tablist" aria-label="Fact table types">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="ft-tab-0" onclick="selectFactType(0)">Transaction Fact</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="ft-tab-1" onclick="selectFactType(1)">Periodic Snapshot</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="ft-tab-2" onclick="selectFactType(2)">Accumulating Snapshot</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" id="ft-tab-3" onclick="selectFactType(3)">Factless Fact</button>
+      </div>
+
+      <div id="fact-type-content" style="margin-top: var(--space-lg);"></div>
+    </div>
+
+    <!-- RELATIONSHIPS & CARDINALITY -->
+    <div class="layer-white">
+      <span class="label">Table Relationships &amp; Foreign Key Placement</span>
+      <h3 class="subhead" style="margin-top: var(--space-xs);">Why cardinality decides where keys live</h3>
+      <div class="table-wrap" style="margin-top: var(--space-sm);">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Cardinality</th>
+              <th>Real Example</th>
+              <th>Where the Foreign Key Goes</th>
+              <th>Why This Structure Is Used</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>One-to-One (1:1)</strong></td>
+              <td class="mono-cell">dim_driver &harr; dim_driver_license</td>
+              <td>Either table (usually the optional extension)</td>
+              <td>Isolates sensitive PII or rarely queried attributes from hot operational joins without creating multi-row fan-outs.</td>
+            </tr>
+            <tr>
+              <td><strong>Many-to-One (N:1)</strong></td>
+              <td class="mono-cell">fact_orders &rarr; dim_customer</td>
+              <td>On the <strong>&ldquo;Many&rdquo;</strong> side (<code>fact_orders.customer_id</code>)</td>
+              <td>One customer places many orders, but each order belongs to one customer. Storing <code>order_id</code> on <code>dim_customer</code> would violate atomic columns.</td>
+            </tr>
+            <tr>
+              <td><strong>Many-to-Many (M:N)</strong></td>
+              <td class="mono-cell">fact_orders &harr; dim_promotion</td>
+              <td>Separate <strong>Bridge Table</strong> (<code>bridge_order_promo</code>)</td>
+              <td>An order can use multiple coupons and a coupon applies to many orders. Without a bridge table, joining multiplies order revenue (fan-out bug).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 03: STAR VS SNOWFLAKE SCHEMA -->
+  <section id="sec-schemas" class="section-block">
+    <div class="section-head">
+      <span class="label">03 &middot; Schema Topology</span>
+      <h2 class="headline section-title">Star vs. Snowflake: <strong>Why simplicity usually wins</strong> in analytical modeling</h2>
+    </div>
+
+    <div class="layer">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-md); margin-bottom: var(--space-md);">
+        <div>
+          <span class="label">Interactive Schema Workbench &middot; Grocery Orders</span>
+          <h3 class="subhead" style="margin: var(--space-xs) 0 0 0;">Toggle topology to compare joins, normalization, and SQL</h3>
+        </div>
+        <div class="btn-row" role="group" aria-label="Schema topology selector">
+          <button type="button" class="btn btn-primary btn-compact" id="btn-schema-star" onclick="setSchemaMode('star')">Star Schema (Denormalized Dims)</button>
+          <button type="button" class="btn btn-secondary btn-compact" id="btn-schema-snowflake" onclick="setSchemaMode('snowflake')">Snowflake Schema (Normalized Dims)</button>
+        </div>
+      </div>
+
+      <div class="split-5-7">
+        <div class="er-canvas-wrap" id="er-diagram-container">
+          <!-- Rendered dynamically by setSchemaMode() -->
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+          <div class="tile-row">
+            <div class="key-tile" style="background: var(--background);">
+              <span class="label">JOINs for Category Sales</span>
+              <span class="key-value" id="schema-join-count">2 JOINs</span>
+            </div>
+            <div class="stat-tile" style="background: var(--background);">
+              <span class="label">Dimension Tables</span>
+              <span class="key-value" id="schema-dim-count">4 Tables</span>
+            </div>
+          </div>
+
+          <div class="why-box" id="schema-rationale-box"></div>
+
+          <div>
+            <span class="label" style="margin-bottom: var(--space-xs);">Resulting SQL Query</span>
+            <pre class="sql-block" id="schema-sql-preview"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 04: SLOWLY CHANGING DIMENSIONS -->
+  <section id="sec-scd" class="section-block">
+    <div class="section-head">
+      <span class="label">04 &middot; Handling Time &amp; Change</span>
+      <h2 class="headline section-title">Slowly Changing Dimensions: <strong>Preserving truth</strong> when attributes change</h2>
+    </div>
+
+    <p>
+      Real-world attributes mutate: a customer moves to a new city year-over-year in <code>dim_customer</code>, or a country updates its official name (such as Turkey adopting <em>T&uuml;rkiye</em>). Interviewers deliberately inject sudden change scenarios to test whether your model breaks historical reporting.
+    </p>
+
+    <div class="layer">
+      <span class="label">Interactive SCD Time-Travel Simulator</span>
+      <h3 class="subhead" style="margin-top: var(--space-xs);">Compare Type 1, Type 2, and Type 3 under an attribute change</h3>
+
+      <div class="form-row" style="margin-top: var(--space-md); margin-bottom: var(--space-md);">
+        <div class="field-group">
+          <label class="field-label" for="scd-scenario-select">Choose Change Scenario</label>
+          <select class="field-control" id="scd-scenario-select" onchange="updateScdView()">
+            <option value="address">Customer Address Change (dim_customer: Austin &rarr; Seattle)</option>
+            <option value="country">Country Name Change (dim_country: Turkey &rarr; T&uuml;rkiye)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="scd-type-select">Choose SCD Strategy</label>
+          <select class="field-control" id="scd-type-select" onchange="updateScdView()">
+            <option value="type1">SCD Type 1 &mdash; Overwrite in place</option>
+            <option value="type2" selected>SCD Type 2 &mdash; Historical row + active dates</option>
+            <option value="type3">SCD Type 3 &mdash; Previous &amp; current column</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-compact" id="btn-scd-trigger" onclick="toggleScdChange()">Apply 2026 Attribute Change</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="scd-table-wrap"></div>
+
+      <div class="split-6-6" style="margin-top: var(--space-md);">
+        <div class="why-box" id="scd-why-box"></div>
+        <div id="scd-audit-notice"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 05: 4-STEP APPROACH & CLARIFYING QUESTIONS SIMULATOR -->
+  <section id="sec-method" class="section-block">
+    <div class="section-head">
+      <span class="label">05 &middot; Problem-Solving Framework</span>
+      <h2 class="headline section-title">The 4-step method: <strong>Scope first, ask questions</strong>, then assign tables</h2>
+    </div>
+
+    <div class="split-6-6">
+      <div class="list">
+        <div class="step-row">
+          <div class="step-num">01</div>
+          <div>
+            <h3 class="subhead" style="margin-bottom: var(--space-xs);">Identify the Business Process</h3>
+            <p class="helper-text">
+              Clarify boundaries immediately. In ride-hailing, are we modeling only core rides (trips, payments, reviews) or also driver verification and vehicle registration? <strong>Why:</strong> Narrowing scope prevents wasting 20 minutes on secondary onboarding tables.
+            </p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">02</div>
+          <div>
+            <h3 class="subhead" style="margin-bottom: var(--space-xs);">Ask Clarifying Questions</h3>
+            <p class="helper-text">
+              Questions like <em>&ldquo;Does it support ride-sharing (carpool) or single rides only?&rdquo;</em> and <em>&ldquo;Are future scheduled bookings supported?&rdquo;</em> fundamentally alter table grain and foreign keys.
+            </p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">03</div>
+          <div>
+            <h3 class="subhead" style="margin-bottom: var(--space-xs);">Identify Events &amp; Entities</h3>
+            <p class="helper-text">
+              Trace the lifecycle: a rider requests, a driver accepts, payment settles, both leave reviews. The <strong>events</strong> (rides, payments, reviews) become Fact tables; the <strong>entities</strong> (driver, rider, vehicle) become Dimension tables.
+            </p>
+          </div>
+        </div>
+        <div class="step-row">
+          <div class="step-num">04</div>
+          <div>
+            <h3 class="subhead" style="margin-bottom: var(--space-xs);">List Attributes &amp; Iterate with SQL</h3>
+            <p class="helper-text">
+              Populate keys and timestamps (<code>driver_id</code>, <code>rider_id</code>, <code>requested_at</code>, <code>arrived_at</code>, <code>pickup_location</code>, <code>dropoff_location</code>). Don&rsquo;t panic if you miss a column—validate by writing queries and add missing attributes cleanly.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRACTICE 2: CLARIFYING QUESTION IMPACT EXPLORER -->
+      <div class="layer">
+        <span class="label">Practice Lab 02 &middot; Uber Scope &amp; Grain Simulator</span>
+        <h3 class="subhead" style="margin-top: var(--space-xs);">Toggle requirements to see why clarifying questions reshape the model</h3>
+        <p class="helper-text" style="margin-bottom: var(--space-md);">
+          Enable or disable each product requirement below to inspect the exact schema mutation it forces.
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
+          <button type="button" class="toggle-card" id="cq-btn-carpool" onclick="toggleClarifying('carpool')">
+            <div>
+              <strong>Q1: Support Ride-Sharing (UberPool / Carpool)?</strong>
+              <div class="helper-text">Multiple unrelated riders share one vehicle &amp; driver trip.</div>
+            </div>
+            <span class="toggle-pill" id="cq-pill-carpool">OFF</span>
+          </button>
+
+          <button type="button" class="toggle-card" id="cq-btn-scheduled" onclick="toggleClarifying('scheduled')">
+            <div>
+              <strong>Q2: Support Future Scheduled Bookings?</strong>
+              <div class="helper-text">Riders reserve a pickup hours or days ahead, with cancellations.</div>
+            </div>
+            <span class="toggle-pill" id="cq-pill-scheduled">OFF</span>
+          </button>
+
+          <button type="button" class="toggle-card" id="cq-btn-verify" onclick="toggleClarifying('verify')">
+            <div>
+              <strong>Q3: Include Driver Onboarding &amp; Verification?</strong>
+              <div class="helper-text">Background checks, license uploads, vehicle inspection events.</div>
+            </div>
+            <span class="toggle-pill" id="cq-pill-verify">OFF</span>
+          </button>
+        </div>
+
+        <div class="layer-white" style="margin-top: var(--space-md);" id="cq-output"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 06: 5 REAL-WORLD DOMAIN PRACTICE LABS -->
+  <section id="sec-domains" class="section-block">
+    <div class="section-head">
+      <span class="label">06 &middot; Hands-On Domain Studio</span>
+      <h2 class="headline section-title">Practice 5 flagship interview apps—and <strong>defend every design choice</strong></h2>
+    </div>
+
+    <p>
+      Practicing across diverse domains—ride-hailing, food delivery, video streaming, cloud storage, and social media—exposes you to every major modeling pattern: transactional grain, accumulating workflows, high-volume telemetry, hierarchical folders, and asymmetric graphs.
+    </p>
+
+    <div class="tab-bar" role="tablist" aria-label="Domain practice tabs">
+      <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" id="dom-tab-0" onclick="selectDomain(0)">1. Ride-Hailing (Uber)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="dom-tab-1" onclick="selectDomain(1)">2. Food Delivery (Swiggy)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="dom-tab-2" onclick="selectDomain(2)">3. Video Streaming (Netflix)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="dom-tab-3" onclick="selectDomain(3)">4. Cloud Storage (Dropbox)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" id="dom-tab-4" onclick="selectDomain(4)">5. Social Media (Instagram)</button>
+    </div>
+
+    <div class="layer" id="domain-studio-panel">
+      <!-- Rendered dynamically by renderDomainStudio() -->
+    </div>
+  </section>
+
+  <!-- SECTION 07: INTERVIEWER RUBRIC & SELF-CHECK -->
+  <section id="sec-rubric" class="section-block">
+    <div class="section-head">
+      <span class="label">07 &middot; Evaluation &amp; Readiness</span>
+      <h2 class="headline section-title">What interviewers grade—and <strong>how to stress-test your schema</strong></h2>
+    </div>
+
+    <div class="split-5-7">
+      <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+        <div class="layer">
+          <span class="label">4 Evaluation Criteria</span>
+          <div class="list" style="margin-top: var(--space-sm);">
+            <div>
+              <strong>1. Requirement Discovery</strong>
+              <p class="helper-text">Can you ask sharp clarifying questions before drawing boxes?</p>
+            </div>
+            <div>
+              <strong>2. Dimensional Modeling Rigor</strong>
+              <p class="helper-text">Proper Fact/Dim separation, SCD Type 2 for history, exact 1:N / M:N bridges.</p>
+            </div>
+            <div>
+              <strong>3. SQL Query Simplicity</strong>
+              <p class="helper-text">The acid test: can an analyst answer core business questions in 1&ndash;3 clean joins without nested subqueries or fan-out double counting?</p>
+            </div>
+            <div>
+              <strong>4. Resilience to Sudden Changes</strong>
+              <p class="helper-text">If a country renames itself or pricing changes mid-year, does historical reporting stay accurate without backfilling millions of rows?</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="layer">
+          <span class="label">Domain Practice Checklist (Saved)</span>
+          <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: var(--space-sm);">
+            Check off each app as you practice designing its schema and writing evaluation SQL queries from scratch.
+          </p>
+          <div style="display: flex; flex-direction: column; gap: var(--space-xs);" id="checklist-container"></div>
+        </div>
+      </div>
+
+      <!-- PRACTICE 4: ARCHITECTURAL WHY SELF-CHECK -->
+      <div class="layer">
+        <span class="label">Practice Lab 04 &middot; Architectural Decision Self-Check</span>
+        <h3 class="subhead" style="margin-top: var(--space-xs);">Test your &ldquo;Why&rdquo; reasoning on 5 interview traps</h3>
+        <div id="rubric-quiz-container" style="display: flex; flex-direction: column; gap: var(--space-lg); margin-top: var(--space-md);"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER & SOURCES -->
+  <footer class="site-footer">
+    <span class="label">Sources &amp; Further Reading</span>
+    <p class="helper-text">
+      Grounded in Afaque Ahmad&rsquo;s <em>How I Mastered Data Modeling Interviews</em> (covering interview formats, problem-solving framework, evaluation criteria, and practice domains) and Ralph Kimball &amp; Margy Ross&rsquo;s <em>The Data Warehouse Toolkit</em> (Chapters 1&ndash;3: Fact &amp; Dimension architecture, Star schemas, and Slowly Changing Dimensions).
+    </p>
+  </footer>
+
+</main>
+
+<api-shim></api-shim>
+<script>
+// ============================================================
+// DATA DEFINITIONS (All strings use backticks for safety)
+// ============================================================
+
+const METRIC_LABS = [
+  {
+    id: `daily_sales`,
+    name: `Daily Sales ($)`,
+    question: `What is our total daily gross sales revenue across all secondhand book orders?`,
+    correctFact: `fact_orders`,
+    correctDim: `dim_date`,
+    whyCorrect: `Orders are monetary transactions, so they live in fact_orders at one row per order (or order line). Joining to dim_date lets you group cleanly by calendar_date, weekend_flag, or fiscal_month without running slow date-truncation functions on timestamps.`,
+    whyWrongFact: `fact_sessions only records logins and browsing duration—it has no order amount or checkout state. Counting revenue from sessions would return zero.`,
+    whyWrongDim: `Without joining dim_date (or grouping by a pre-computed calendar date key), answering "sales by day of week or holiday" requires expensive runtime timestamp parsing.`,
+    sql: `SELECT
+  d.calendar_date,
+  COUNT(DISTINCT o.order_id) AS total_orders,
+  SUM(o.order_amount)        AS daily_gross_sales
+FROM fact_orders o
+JOIN dim_date d
+  ON o.order_date_key = d.date_key
+GROUP BY d.calendar_date
+ORDER BY d.calendar_date DESC;`
+  },
+  {
+    id: `dau`,
+    name: `Daily Active Users (DAU)`,
+    question: `How many unique users logged in or actively browsed our bookstore app each day?`,
+    correctFact: `fact_sessions`,
+    correctDim: `dim_date`,
+    whyCorrect: `Most secondhand bookstore visitors browse listings without buying. fact_sessions (or fact_logins) captures every user session regardless of checkout, making COUNT(DISTINCT user_key) accurate. Joining dim_date rolls sessions up cleanly by calendar day.`,
+    whyWrongFact: `Querying DAU from fact_orders severely undercounts active users—it only counts buyers, completely ignoring the 90%+ of users who logged in and browsed without purchasing.`,
+    whyWrongDim: `Grouping by a clean dim_date key ensures timezone-aligned daily boundaries and easy rollups to Weekly/Monthly Active Users (WAU/MAU).`,
+    sql: `SELECT
+  d.calendar_date,
+  COUNT(DISTINCT s.user_key) AS dau
+FROM fact_sessions s
+JOIN dim_date d
+  ON s.session_date_key = d.date_key
+GROUP BY d.calendar_date
+ORDER BY d.calendar_date DESC;`
+  },
+  {
+    id: `duration`,
+    name: `Avg. App Duration`,
+    question: `What is the average time visitors spend per session on the bookstore app?`,
+    correctFact: `fact_sessions`,
+    correctDim: `none`,
+    whyCorrect: `Each row in fact_sessions represents one user visit with login_at and logout_at (or pre-calculated session_duration_sec). Because the numeric measure sits directly on the session grain, you can compute AVG(session_duration_sec) without needing extra dimension joins.`,
+    whyWrongFact: `fact_orders has no session start or end timestamps—an order happens at a single checkout instant and cannot measure how long a user browsed.`,
+    whyWrongDim: `For an overall average across all sessions, no extra dimension join is strictly required; adding dim_book doesn't even apply at the whole-session grain unless broken down by viewed books.`,
+    sql: `SELECT
+  DATE(login_at)                  AS activity_day,
+  COUNT(*)                        AS total_sessions,
+  AVG(session_duration_seconds)   AS avg_duration_sec
+FROM fact_sessions
+GROUP BY DATE(login_at)
+ORDER BY activity_day DESC;`
+  },
+  {
+    id: `category_mix`,
+    name: `Category Revenue Mix`,
+    question: `Which secondhand book genres (e.g., Fiction, Textbooks) drive the most monthly revenue?`,
+    correctFact: `fact_orders`,
+    correctDim: `dim_book`,
+    whyCorrect: `Revenue lives in fact_orders (at order-item grain), while descriptive attributes like book title, condition, and genre/category belong in dim_book. Joining fact_orders to dim_book and dim_date enables slicing revenue by genre over time.`,
+    whyWrongFact: `fact_sessions tracks engagement, not purchase revenue. You need fact_orders (with book_key at the line-item grain) to sum dollars per book.`,
+    whyWrongDim: `dim_date alone tells you *when* money was earned, not *what* was sold. You must join dim_book to retrieve the genre/category attribute.`,
+    sql: `SELECT
+  d.year_month,
+  b.category_name,
+  SUM(o.line_amount) AS category_revenue
+FROM fact_orders o
+JOIN dim_book b ON o.book_key = b.book_key
+JOIN dim_date d ON o.order_date_key = d.date_key
+GROUP BY d.year_month, b.category_name
+ORDER BY d.year_month DESC, category_revenue DESC;`
+  }
+];
+
+const FACT_TYPES = [
+  {
+    title: `Transaction Fact Table`,
+    example: `fact_orders`,
+    grain: `One row per discrete event (e.g., one grocery order line item).`,
+    whyUsed: `Used whenever business events happen at irregular moments and you want to sum, count, or average them cleanly. Rows are insert-only—once a transaction occurs, historical facts aren't overwritten.`,
+    whenNot: `Avoid when you need fast point-in-time inventory balances across 5 years (summing every receipt and sale from day zero is too slow).`,
+    headers: [`order_key`, `date_key`, `customer_key`, `product_key`, `qty`, `amount`],
+    rows: [
+      [`ORD-9012`, `20260412`, `CUST-104`, `PROD-44`, `2`, `$18.50`],
+      [`ORD-9013`, `20260412`, `CUST-289`, `PROD-12`, `1`, `$6.00`],
+      [`ORD-9014`, `20260412`, `CUST-104`, `PROD-88`, `3`, `$24.00`]
+    ]
+  },
+  {
+    title: `Periodic Snapshot Fact Table`,
+    example: `fact_daily_inventory`,
+    grain: `One row per entity per regular time interval (e.g., one store + product per day).`,
+    whyUsed: `Used for semi-additive metrics like inventory on hand or bank balances. Gives instant O(1) lookup for "stock level on April 12" without scanning years of prior inbound/outbound transactions.`,
+    whenNot: `Note that balances are semi-additive: you can SUM across stores on a single day, but never SUM stock balances across 30 days!`,
+    headers: [`snapshot_date_key`, `store_key`, `product_key`, `qty_on_hand`, `units_sold_day`],
+    rows: [
+      [`20260410`, `STR-01`, `PROD-44`, `140`, `12`],
+      [`20260411`, `STR-01`, `PROD-44`, `128`, `12`],
+      [`20260412`, `STR-01`, `PROD-44`, `126`, `2`]
+    ]
+  },
+  {
+    title: `Accumulating Snapshot Fact Table`,
+    example: `fact_order_fulfillment`,
+    grain: `One row per workflow instance (updated as the order passes each milestone).`,
+    whyUsed: `Used when a process has a clear start, intermediate milestones, and end—like order placed &rarr; packed &rarr; shipped &rarr; delivered. Storing all milestone timestamps and lag metrics on one row makes cycle-time bottleneck SQL trivial.`,
+    whenNot: `Don't use for open-ended recurring events (like daily clicks) that have no fixed finish line.`,
+    headers: [`order_id`, `placed_at`, `packed_at`, `delivered_at`, `pack_lag_min`, `total_lag_min`],
+    rows: [
+      [`ORD-9012`, `10:02`, `10:14`, `10:41`, `12`, `39`],
+      [`ORD-9013`, `10:05`, `10:11`, `NULL (In transit)`, `6`, `NULL`]
+    ]
+  },
+  {
+    title: `Factless Fact Table`,
+    example: `fact_student_attendance / fact_promo_coverage`,
+    grain: `One row per occurrence or eligibility link—zero numeric measure columns.`,
+    whyUsed: `Sometimes the event itself (a student attending class, a user viewing an ad, or a product being eligible for a promo) has no dollar value. The table consists purely of foreign keys, and you measure it via COUNT(*).`,
+    whenNot: `Often paired with a dummy column <code>attendance_count = 1</code> to make BI tools sum smoothly, though structurally it remains factless.`,
+    headers: [`date_key`, `student_key`, `course_key`, `room_key`],
+    rows: [
+      [`20260412`, `STU-701`, `CS-101`, `RM-204`],
+      [`20260412`, `STU-702`, `CS-101`, `RM-204`],
+      [`20260412`, `STU-705`, `BIO-210`, `RM-112`]
+    ]
+  }
+];
+
+const DOMAIN_LABS = [
+  {
+    id: `uber`,
+    name: `Ride-Hailing (Uber / Ola)`,
+    summary: `Core transactional rides paired with separate payment and review facts so trip metrics never double-count when a rider splits payment or skips rating.`,
+    grain: `fact_rides: 1 row per requested ride lifecycle | fact_payments: 1 row per payment attempt | fact_reviews: 1 row per submitted rating`,
+    questions: [
+      {
+        prompt: `Why should driver/rider reviews live in a separate fact_reviews table instead of columns directly on fact_rides?`,
+        options: [
+          { label: `Because both the driver AND the rider can submit independent reviews at different times after the ride finishes.`, correct: true, why: `Correct. In Uber, one ride produces up to two distinct review events (rider-to-driver and driver-to-rider), often submitted hours later. Keeping reviews in fact_reviews preserves clean 1-row-per-review grain without wide nullable columns or updating old ride rows.` },
+          { label: `Because SQL cannot store integer star ratings inside a fact table.`, correct: false, why: `SQL stores integer ratings fine, so that isn't the reason. The real issue is cardinality and timing: 1 ride can yield 0, 1, or 2 separate review events.` },
+          { label: `Because reviews are descriptive text and therefore always belong in a Dimension table.`, correct: false, why: `A rating (1–5 stars) is a measurable event submitted by an actor at a timestamp—it is a Fact event, not a static entity.` }
+        ]
+      },
+      {
+        prompt: `In fact_rides, why do we store requested_at, arrived_at, and completed_at timestamps alongside driver_key and rider_key?`,
+        options: [
+          { label: `To compute funnel conversion, wait times (arrived_at - requested_at), and trip duration from one row without self-joining logs.`, correct: true, why: `Correct. Storing key lifecycle timestamps on fact_rides enables instant ETA, wait-time, and cancellation-rate calculations in a single scan.` },
+          { label: `To replace the need for a dim_driver or dim_rider table entirely.`, correct: false, why: `Timestamps do not describe who the driver or rider is—you still join to dim_driver and dim_rider via foreign keys.` }
+        ]
+      }
+    ],
+    tables: [
+      { name: `fact_rides`, role: `Fact (Accumulating / Event)`, cols: [`ride_id (PK)`, `driver_key (FK)`, `rider_key (FK)`, `vehicle_key (FK)`, `date_key (FK)`, `pickup_loc_key (FK)`, `dropoff_loc_key (FK)`, `requested_at`, `arrived_at`, `completed_at`, `distance_km`, `fare_amount`, `ride_status`] },
+      { name: `fact_payments`, role: `Fact (Transaction)`, cols: [`payment_id (PK)`, `ride_id (FK)`, `rider_key (FK)`, `payment_method_key (FK)`, `amount`, `tip_amount`, `payment_status`, `paid_at`] },
+      { name: `fact_reviews`, role: `Fact (Event)`, cols: [`review_id (PK)`, `ride_id (FK)`, `reviewer_key (FK)`, `reviewee_key (FK)`, `reviewer_role`, `rating_score`, `created_at`] },
+      { name: `dim_driver / dim_rider`, role: `Dimensions (SCD Type 2)`, cols: [`driver_key / rider_key (PK)`, `natural_user_id`, `city`, `rating_tier`, `effective_from`, `effective_to`, `is_current`] },
+      { name: `dim_vehicle`, role: `Dimension`, cols: [`vehicle_key (PK)`, `make_model`, `vehicle_tier (UberX/Black)`, `fuel_type`, `year`] }
+    ],
+    whyTableNotes: [
+      `Separate fact_payments from fact_rides: failed card retries, promo credits, or split fares create multiple payment rows per ride; keeping payments separate prevents fare double-counting.`,
+      `dim_vehicle separated from dim_driver: drivers switch or rent different vehicles over time, so tying vehicle_key directly to fact_rides captures which exact car took that trip.`
+    ],
+    sql: `-- Average pickup wait time & completion rate by vehicle tier
+SELECT
+  v.vehicle_tier,
+  COUNT(*) AS total_requests,
+  ROUND(AVG(EXTRACT(EPOCH FROM (r.arrived_at - r.requested_at)) / 60.0), 2) AS avg_wait_min,
+  SUM(CASE WHEN r.ride_status = 'COMPLETED' THEN 1 ELSE 0 END) * 100.0 / COUNT(*) AS completion_pct
+FROM fact_rides r
+JOIN dim_vehicle v ON r.vehicle_key = v.vehicle_key
+GROUP BY v.vehicle_tier;`
+  },
+  {
+    id: `swiggy`,
+    name: `Food Delivery (Swiggy / Zomato)`,
+    summary: `Separates order-level delivery lifecycle from item-level menu purchases so you can analyze kitchen prep delays AND top-selling dishes without fan-out math errors.`,
+    grain: `fact_order_fulfillment: 1 row per food order | fact_order_items: 1 row per dish line item`,
+    questions: [
+      {
+        prompt: `Why do we split food delivery into fact_order_fulfillment (order level) AND fact_order_items (dish level)?`,
+        options: [
+          { label: `Because delivery fee, courier tip, and ETA happen once per order—summing them at the dish-line grain would multiply fees by the number of dishes!`, correct: true, why: `Correct! This is the classic header-vs-line-item fan-out trap. An order with 4 dishes has 1 delivery_fee and 1 kitchen_prep_time; separating grains keeps both dish revenue and delivery SLA exact.` },
+          { label: `Because restaurants cannot be stored in a Dimension table.`, correct: false, why: `Restaurants are classic entities and live cleanly in dim_restaurant.` }
+        ]
+      },
+      {
+        prompt: `Which fact pattern best models an order moving from Placed &rarr; Restaurant Accepted &rarr; Picked Up &rarr; Delivered?`,
+        options: [
+          { label: `Accumulating Snapshot Fact Table (one row per order updated with milestone timestamps).`, correct: true, why: `Correct. Measuring kitchen delay (accepted_at to picked_up_at) and courier transit time (picked_up_at to delivered_at) is effortless when all milestones sit on one order row.` },
+          { label: `Factless Fact Table.`, correct: false, why: `Order fulfillment carries crucial numeric durations and dollar fees, so it is not factless.` }
+        ]
+      }
+    ],
+    tables: [
+      { name: `fact_order_fulfillment`, role: `Fact (Accumulating Snapshot)`, cols: [`order_id (PK)`, `customer_key (FK)`, `restaurant_key (FK)`, `courier_key (FK)`, `date_key (FK)`, `placed_at`, `accepted_at`, `picked_up_at`, `delivered_at`, `delivery_fee`, `order_total`] },
+      { name: `fact_order_items`, role: `Fact (Transaction Line)`, cols: [`order_item_id (PK)`, `order_id (FK)`, `menu_item_key (FK)`, `quantity`, `unit_price`, `line_discount`] },
+      { name: `dim_restaurant`, role: `Dimension (SCD Type 2)`, cols: [`restaurant_key (PK)`, `restaurant_name`, `cuisine_type`, `city_zone`, `is_cloud_kitchen`, `effective_from`, `effective_to`] },
+      { name: `dim_courier`, role: `Dimension`, cols: [`courier_key (PK)`, `vehicle_type`, `onboarding_date`, `home_zone`] },
+      { name: `dim_menu_item`, role: `Dimension`, cols: [`menu_item_key (PK)`, `restaurant_key (FK)`, `item_name`, `is_veg`, `category`] }
+    ],
+    whyTableNotes: [
+      `Two-grain fact design: fact_order_items answers "most ordered dishes"; fact_order_fulfillment answers "average delivery time & order AOV" without double-counting delivery fees.`,
+      `dim_restaurant uses SCD Type 2 so if a restaurant changes cuisine tags or delivery zone, historical order analytics still reflect what was true when the order happened.`
+    ],
+    sql: `-- Kitchen prep delay vs courier transit time by city zone
+SELECT
+  rest.city_zone,
+  ROUND(AVG(EXTRACT(EPOCH FROM (f.picked_up_at - f.accepted_at)) / 60.0), 1) AS avg_kitchen_min,
+  ROUND(AVG(EXTRACT(EPOCH FROM (f.delivered_at - f.picked_up_at)) / 60.0), 1) AS avg_transit_min
+FROM fact_order_fulfillment f
+JOIN dim_restaurant rest ON f.restaurant_key = rest.restaurant_key
+WHERE f.delivered_at IS NOT NULL
+GROUP BY rest.city_zone;`
+  },
+  {
+    id: `netflix`,
+    name: `Video Streaming (Netflix / YouTube)`,
+    summary: `Separates playback session summaries from granular engagement actions (likes, skips, bitrate drops) and bridges multi-genre shows cleanly.`,
+    grain: `fact_watch_sessions: 1 row per user playback session | fact_video_interactions: 1 row per user action`,
+    questions: [
+      {
+        prompt: `A show on Netflix belongs to multiple genres (e.g., Sci-Fi AND Thriller). How do you model dim_content to dim_genre without breaking aggregations?`,
+        options: [
+          { label: `Use a bridge_content_genre table (M:N) or designate a primary_genre column on dim_content for non-overlapping rollups.`, correct: true, why: `Correct! Because 1 show maps to N genres, a direct join to an unbridged genre table would multiply watch hours by the number of genres. Either use a bridge with weighting factors or expose a single primary_genre on dim_content.` },
+          { label: `Store genre_1, genre_2, genre_3 columns and duplicate the watch_seconds in fact_watch_sessions three times.`, correct: false, why: `Duplicating fact rows inflates total watch time by 3x and breaks every downstream KPI.` }
+        ]
+      },
+      {
+        prompt: `Why include dim_device alongside dim_user and dim_content in fact_watch_sessions?`,
+        options: [
+          { label: `Because one user watches on Smart TV, mobile, and laptop—device is context of the playback event ("where/how"), not a static property of the user.`, correct: true, why: `Correct! Attaching device_key to the fact event lets product teams compare completion rates on TV vs mobile without overwriting user attributes.` },
+          { label: `Because SQL requires at least 4 dimension tables in every Star schema.`, correct: false, why: `There is no minimum dimension rule; dim_device earns its place because playback device changes every session.` }
+        ]
+      }
+    ],
+    tables: [
+      { name: `fact_watch_sessions`, role: `Fact (Transaction / Session)`, cols: [`watch_session_id (PK)`, `user_key (FK)`, `content_key (FK)`, `device_key (FK)`, `date_key (FK)`, `started_at`, `watch_seconds`, `completion_pct`, `buffer_events_count`] },
+      { name: `fact_subscriptions`, role: `Fact (Periodic Snapshot)`, cols: [`snapshot_month_key`, `user_key (FK)`, `plan_key (FK)`, `mrr_amount`, `is_churned_flag`] },
+      { name: `dim_content`, role: `Dimension`, cols: [`content_key (PK)`, `title`, `content_type (Movie/Episode)`, `series_name`, `primary_genre`, `release_year`, `duration_sec`] },
+      { name: `bridge_content_genre`, role: `Bridge (M:N)`, cols: [`content_key (FK)`, `genre_key (FK)`, `weight_factor`] },
+      { name: `dim_device`, role: `Dimension`, cols: [`device_key (PK)`, `device_os`, `form_factor (TV/Mobile/Web)`, `app_version`] }
+    ],
+    whyTableNotes: [
+      `watch_seconds + completion_pct on fact_watch_sessions: makes "binge rate" and "90%+ completion rate" a simple AVG/COUNT without scanning raw 10-second player heartbeat logs.`,
+      `fact_subscriptions as a monthly snapshot: makes Monthly Recurring Revenue (MRR) and Churn cohorts instant to query.`
+    ],
+    sql: `-- Completion rate by device form factor for Movies
+SELECT
+  dev.form_factor,
+  COUNT(*) AS streams,
+  ROUND(AVG(w.completion_pct), 1) AS avg_completion_pct
+FROM fact_watch_sessions w
+JOIN dim_content c ON w.content_key = c.content_key
+JOIN dim_device dev ON w.device_key = dev.device_key
+WHERE c.content_type = 'Movie'
+GROUP BY dev.form_factor;`
+  },
+  {
+    id: `dropbox`,
+    name: `Cloud Storage (Dropbox)`,
+    summary: `Models mutable files via immutable file versions, self-referencing folder hierarchies, and explicit sharing bridge tables.`,
+    grain: `fact_file_events: 1 row per upload/edit/delete | fact_daily_storage_snapshot: 1 row per user/org per day`,
+    questions: [
+      {
+        prompt: `How should you calculate total gigabytes stored per user on any historical date without replaying every upload and delete since 2018?`,
+        options: [
+          { label: `Add a Periodic Snapshot table (fact_daily_storage_snapshot) recording total active bytes_used per user per day.`, correct: true, why: `Correct! Computing current storage by summing (+uploads - deletes) from day one gets slower every day. A daily snapshot gives instant O(1) storage billing and growth curves.` },
+          { label: `Store current_bytes_used inside dim_user and overwrite it with SCD Type 1.`, correct: false, why: `Overwriting a metric on a dimension destroys daily historical storage trends and violates Kimball separation of numeric measures from descriptive context.` }
+        ]
+      },
+      {
+        prompt: `Files can be shared with multiple users (View vs Edit access). Which structure handles file permissions cleanly?`,
+        options: [
+          { label: `A Factless Fact / Bridge table (fact_file_shares) with file_key, shared_with_user_key, permission_level, and granted_at.`, correct: true, why: `Correct. Sharing is a Many-to-Many relationship with metadata (permission_level). A bridge/factless table cleanly answers "how many users have edit access to file X?".` },
+          { label: `A comma-separated string of user_ids stored inside dim_file.`, correct: false, why: `Comma-separated IDs break foreign keys, prevent indexed joins, and require fragile string splitting in SQL.` }
+        ]
+      }
+    ],
+    tables: [
+      { name: `fact_file_events`, role: `Fact (Transaction)`, cols: [`event_id (PK)`, `file_key (FK)`, `actor_user_key (FK)`, `date_key (FK)`, `event_type (UPLOAD/EDIT/DELETE)`, `delta_bytes`, `event_at`] },
+      { name: `fact_daily_storage_snapshot`, role: `Fact (Periodic Snapshot)`, cols: [`snapshot_date_key`, `user_key (FK)`, `active_file_count`, `total_bytes_used`, `quota_bytes`] },
+      { name: `fact_file_shares`, role: `Factless / Bridge (M:N)`, cols: [`share_id (PK)`, `file_key (FK)`, `shared_user_key (FK)`, `permission_role`, `shared_at`, `revoked_at`] },
+      { name: `dim_file`, role: `Dimension (SCD Type 2)`, cols: [`file_key (PK)`, `file_uuid`, `parent_folder_id`, `file_name`, `mime_type`, `version_num`, `is_current`] },
+      { name: `dim_user`, role: `Dimension`, cols: [`user_key (PK)`, `org_id`, `plan_tier`, `country`] }
+    ],
+    whyTableNotes: [
+      `parent_folder_id inside dim_file/dim_folder handles arbitrarily deep nested folders via self-reference instead of fixed folder_level_1..5 columns.`,
+      `Separating fact_file_events (activity audit) from fact_daily_storage_snapshot (billing state) keeps both security audits and quota charts fast.`
+    ],
+    sql: `-- Users exceeding 80% of their storage quota on latest snapshot
+SELECT
+  u.user_key,
+  u.plan_tier,
+  s.total_bytes_used * 100.0 / s.quota_bytes AS pct_used
+FROM fact_daily_storage_snapshot s
+JOIN dim_user u ON s.user_key = u.user_key
+WHERE s.snapshot_date_key = 20261222
+  AND s.total_bytes_used > 0.8 * s.quota_bytes;`
+  },
+  {
+    id: `instagram`,
+    name: `Social Media (Instagram / Facebook)`,
+    summary: `Models directed follower graphs alongside high-volume post creation and engagement facts (likes, comments, shares).`,
+    grain: `fact_posts: 1 row per post | fact_engagements: 1 row per like/comment/save | fact_user_follows: 1 row per follow edge`,
+    questions: [
+      {
+        prompt: `Instagram follows are asymmetric (A can follow B without B following A). How should you model the follow graph?`,
+        options: [
+          { label: `A directed edge Factless Fact table (fact_user_follows) with follower_user_key, followee_user_key, followed_at, and unfollowed_at.`, correct: true, why: `Correct! Explicit directed keys (follower -> followee) preserve asymmetry, allow fast follower/following counts, and track churned follows via unfollowed_at.` },
+          { label: `A single column friend_count inside dim_user.`, correct: false, why: `A raw count cannot tell you *who* follows whom, cannot build a feed, and cannot measure net daily follower growth.` }
+        ]
+      },
+      {
+        prompt: `Why store likes, comments, and shares in a unified fact_engagements table (with interaction_type) or separate event facts rather than counters on fact_posts?`,
+        options: [
+          { label: `Counters on fact_posts lose WHO engaged and WHEN they engaged—you could never compute DAU or "likes from non-followers in the first hour".`, correct: true, why: `Correct! Post-level counters destroy actor and time context. An event-level fact_engagements table retains actor_user_key and date_key for cohort and retention queries.` },
+          { label: `Because SQL SUM() does not work on counter columns.`, correct: false, why: `SQL SUM() works on counters, but counters strip away all dimensional context (who, when, where).` }
+        ]
+      }
+    ],
+    tables: [
+      { name: `fact_posts`, role: `Fact (Transaction)`, cols: [`post_id (PK)`, `author_user_key (FK)`, `date_key (FK)`, `media_type (Photo/Reel/Carousel)`, `created_at`, `caption_length`] },
+      { name: `fact_engagements`, role: `Fact (Event)`, cols: [`engagement_id (PK)`, `post_id (FK)`, `actor_user_key (FK)`, `date_key (FK)`, `engagement_type (LIKE/COMMENT/SAVE)`, `engaged_at`] },
+      { name: `fact_user_follows`, role: `Factless Fact (Directed Graph)`, cols: [`follower_user_key (FK)`, `followee_user_key (FK)`, `followed_at`, `unfollowed_at`] },
+      { name: `dim_user`, role: `Dimension (SCD Type 2)`, cols: [`user_key (PK)`, `handle`, `account_type (Personal/Creator)`, `country`, `is_verified`, `is_current`] }
+    ],
+    whyTableNotes: [
+      `Unified fact_engagements with engagement_type makes cross-interaction "Engagement Rate per Post" a single GROUP BY instead of 3-way UNIONs across separate like/comment/save tables.`,
+      `fact_user_follows as a directed Factless table lets you join engagements against follows to measure "Creator reach outside existing followers".`
+    ],
+    sql: `-- Engagement rate by media_type over the last 30 days
+SELECT
+  p.media_type,
+  COUNT(DISTINCT p.post_id) AS total_posts,
+  COUNT(e.engagement_id)    AS total_engagements,
+  ROUND(COUNT(e.engagement_id) * 1.0 / COUNT(DISTINCT p.post_id), 2) AS avg_eng_per_post
+FROM fact_posts p
+LEFT JOIN fact_engagements e ON p.post_id = e.post_id
+GROUP BY p.media_type;`
+  }
+];
+
+const RUBRIC_QUIZ = [
+  {
+    id: `rq_1`,
+    question: `1. In a Star schema, why do interviewers prefer a slightly denormalized dim_product over snowflaking dim_product_category and dim_product_subcategory into 3 tables?`,
+    options: [
+      { label: `Fewer JOINs simplify SQL queries, improve BI read performance, and dimension storage overhead is tiny compared to billions of fact rows.`, correct: true, why: `Exact match. Interviewers evaluate your model on SQL simplicity—fewer joins mean cleaner queries and faster scans.` },
+      { label: `Snowflake schemas cannot enforce foreign key constraints.`, correct: false, why: `Snowflake schemas enforce foreign keys just fine; the drawback is extra JOIN complexity for analysts.` }
+    ]
+  },
+  {
+    id: `rq_2`,
+    question: `2. A customer moves from Austin to Seattle, and you want 2024 sales attributed to Austin while 2026 sales go to Seattle. Which SCD strategy is required and why?`,
+    options: [
+      { label: `SCD Type 1 (Overwrite), because it keeps only the latest clean address.`, correct: false, why: `Type 1 wipes out Austin completely, causing 2024 historical orders to falsely report under Seattle.` },
+      { label: `SCD Type 2 (New row with effective_from / effective_to), because historical fact rows remain linked to the surrogate key active at the time of purchase.`, correct: true, why: `Correct! Surrogate keys + effective date ranges preserve point-in-time historical truth.` },
+      { label: `SCD Type 3 (new_address column), because it tracks unlimited moves over 10 years.`, correct: false, why: `Type 3 only preserves the immediately prior value—if a customer moves a third time, earlier history is lost.` }
+    ]
+  },
+  {
+    id: `rq_3`,
+    question: `3. When asked "Design a data model for Uber", why should you ask whether carpooling (ride-sharing) is in scope before listing columns?`,
+    options: [
+      { label: `Because carpooling changes the grain from 1 driver = 1 rider per trip to 1 driver trip = N independent rider bookings & fares.`, correct: true, why: `Spot on. Grain is the single most consequential decision in data modeling—if you pick the wrong grain, every aggregate breaks.` },
+      { label: `Because carpooling requires switching from SQL to NoSQL.`, correct: false, why: `Relational dimensional modeling handles carpooling cleanly once you split trip-level and rider-booking-level grains.` }
+    ]
+  },
+  {
+    id: `rq_4`,
+    question: `4. Why is dim_date almost always an explicit Dimension table rather than relying only on a DATE column inside fact_orders?`,
+    options: [
+      { label: `It pre-computes fiscal quarters, holidays, weekend flags, and day names, keeping analytical SQL simple and avoiding runtime date math.`, correct: true, why: `Correct! Joining to dim_date makes "holiday vs non-holiday sales" a simple WHERE d.is_holiday = TRUE.` },
+      { label: `Because databases cannot index timestamp columns on fact tables.`, correct: false, why: `Databases can index timestamps, but business calendars (fiscal years, regional holidays) cannot be derived from raw timestamps alone.` }
+    ]
+  },
+  {
+    id: `rq_5`,
+    question: `5. A country officially changes its name (Turkey -> Türkiye). If fact_orders references country_key (surrogate key in dim_country), how does your model behave?`,
+    options: [
+      { label: `Resiliently: either update the display name in dim_country once (if unified reporting is desired) or insert an SCD Type 2 row—zero changes needed to millions of fact_orders rows.`, correct: true, why: `Correct! Because fact_orders stores an immutable integer surrogate key rather than raw country text strings, you avoid massive backfills.` },
+      { label: `It breaks all historical joins until you run an UPDATE across every row of fact_orders.`, correct: false, why: `That only happens if you used the country name string as the foreign key—a classic anti-pattern that surrogate keys prevent.` }
+    ]
+  }
+];
+
+const CHECKLIST_DOMAINS = [
+  { id: `chk_bookstore`, label: `Secondhand Bookstore (Product Sense + Metrics)` },
+  { id: `chk_grocery`, label: `Grocery Store Orders (Star vs Snowflake + 4 W's)` },
+  { id: `chk_uber`, label: `Ride-Hailing: Uber / Ola` },
+  { id: `chk_swiggy`, label: `Food Delivery: Swiggy / Zomato` },
+  { id: `chk_netflix`, label: `Video Streaming: Netflix / YouTube` },
+  { id: `chk_dropbox`, label: `Cloud Storage: Dropbox` },
+  { id: `chk_instagram`, label: `Social Media: Instagram / Facebook` }
+];
+
+// ============================================================
+// APPLICATION STATE (Persisted via window.notebookAppApi)
+// ============================================================
+const DEFAULT_STATE = {
+  activeMetricIdx: 0,
+  solvedMetrics: {},       // { daily_sales: true, ... }
+  activeFactTypeIdx: 0,
+  schemaMode: `star`,      // 'star' | 'snowflake'
+  scdScenario: `address`,  // 'address' | 'country'
+  scdType: `type2`,        // 'type1' | 'type2' | 'type3'
+  scdChanged: false,
+  clarifying: { carpool: false, scheduled: false, verify: false },
+  activeDomainIdx: 0,
+  domainTabMode: `practice`, // 'practice' | 'blueprint'
+  domainAnswers: {},       // { "uber_0": selectedIdx }
+  rubricAnswers: {},       // { "rq_1": selectedIdx }
+  checklist: {}            // { chk_uber: true }
+};
+
+let appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+
+async function saveAppState() {
+  try {
+    if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+      await window.notebookAppApi.setAppState(appState);
+    }
+  } catch (err) {
+    // Non-fatal in standalone preview
+  }
+  updateMasteryUI();
+}
+
+function updateMasteryUI() {
+  const metricsDone = Object.keys(appState.solvedMetrics || {}).filter(k => appState.solvedMetrics[k]).length;
+
+  let domainCorrect = 0;
+  DOMAIN_LABS.forEach((d) => {
+    d.questions.forEach((q, qi) => {
+      const key = d.id + '_' + qi;
+      const ans = appState.domainAnswers[key];
+      if (typeof ans === 'number' && q.options[ans] && q.options[ans].correct) {
+        domainCorrect += 1;
+      }
+    });
+  });
+
+  let rubricCorrect = 0;
+  RUBRIC_QUIZ.forEach((q) => {
+    const ans = appState.rubricAnswers[q.id];
+    if (typeof ans === 'number' && q.options[ans] && q.options[ans].correct) {
+      rubricCorrect += 1;
+    }
+  });
+
+  const totalItems = METRIC_LABS.length + 10 + RUBRIC_QUIZ.length; // 4 + 10 + 5 = 19
+  const completed = metricsDone + domainCorrect + rubricCorrect;
+  const pct = Math.round((completed / totalItems) * 100);
+
+  const scoreEl = document.getElementById('mastery-score');
+  const fillEl = document.getElementById('mastery-fill');
+  const barEl = document.getElementById('mastery-progressbar');
+  const hintEl = document.getElementById('mastery-hint');
+
+  if (scoreEl) scoreEl.textContent = `${completed} / ${totalItems}`;
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (barEl) barEl.setAttribute('aria-valuenow', String(pct));
+  if (hintEl) {
+    if (completed === 0) {
+      hintEl.textContent = `Complete the Metric Translator (${metricsDone}/4), Domain Challenges (${domainCorrect}/10), and Rubric Check (${rubricCorrect}/5).`;
+    } else if (completed === totalItems) {
+      hintEl.textContent = `All 19 interactive modeling checks mastered. Ready for live interview walkthroughs.`;
+    } else {
+      hintEl.textContent = `Progress saved: Metric Translator ${metricsDone}/4 · Domain Challenges ${domainCorrect}/10 · Rubric Check ${rubricCorrect}/5.`;
+    }
+  }
+}
+
+function handleResetProgress(btn) {
+  if (!btn) return;
+  if (btn.dataset.armed !== 'true') {
+    btn.dataset.armed = 'true';
+    btn.textContent = `Click again to confirm reset`;
+    return;
+  }
+  btn.dataset.armed = 'false';
+  btn.textContent = `Reset progress`;
+  appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  renderAll();
+  saveAppState();
+}
+
+// ============================================================
+// SECTION 01: METRIC TRANSLATOR LAB
+// ============================================================
+function selectMetricLab(idx) {
+  appState.activeMetricIdx = idx;
+  for (let i = 0; i < METRIC_LABS.length; i++) {
+    const tab = document.getElementById('m-tab-' + i);
+    if (tab) {
+      tab.classList.toggle('is-active', i === idx);
+      tab.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+    }
+  }
+  const lab = METRIC_LABS[idx];
+  const qEl = document.getElementById('metric-question');
+  const factSel = document.getElementById('select-fact-table');
+  const dimSel = document.getElementById('select-dim-join');
+  const fbEl = document.getElementById('metric-feedback-panel');
+
+  if (qEl) qEl.textContent = lab.question;
+  if (factSel) factSel.value = appState.solvedMetrics[lab.id] ? lab.correctFact : '';
+  if (dimSel) dimSel.value = appState.solvedMetrics[lab.id] ? lab.correctDim : '';
+
+  if (fbEl) {
+    if (appState.solvedMetrics[lab.id]) {
+      renderMetricResult(true, lab);
+    } else {
+      fbEl.innerHTML = `<span class="label">Diagnostic &amp; SQL Proof</span><p class="helper-text" style="margin-top: var(--space-sm);">Pick a fact table and dimension join on the left, then click <strong>Validate Model Choice</strong> to inspect why that structure works and see the resulting SQL query.</p>`;
+    }
+  }
+  saveAppState();
+}
+
+function checkMetricLab() {
+  const lab = METRIC_LABS[appState.activeMetricIdx];
+  const factSel = document.getElementById('select-fact-table');
+  const dimSel = document.getElementById('select-dim-join');
+  const fbEl = document.getElementById('metric-feedback-panel');
+  if (!factSel || !dimSel || !fbEl) return;
+
+  const pickedFact = factSel.value;
+  const pickedDim = dimSel.value;
+
+  if (!pickedFact || !pickedDim) {
+    fbEl.innerHTML = `
+      <div class="notice notice-warning">
+        <div>
+          <strong>Incomplete selection</strong>
+          <p class="helper-text" style="margin-top: var(--space-xs);">Select both a Primary Fact Table and a Required Dimension Join before validating.</p>
+        </div>
+      </div>`;
+    return;
+  }
+
+  const factOk = pickedFact === lab.correctFact;
+  const dimOk = pickedDim === lab.correctDim;
+
+  if (factOk && dimOk) {
+    appState.solvedMetrics[lab.id] = true;
+    renderMetricResult(true, lab);
+    saveAppState();
+  } else {
+    let reason = ``;
+    if (!factOk) reason += `<p class="helper-text" style="margin-top: var(--space-xs);"><strong>Fact Table issue:</strong> ${lab.whyWrongFact}</p>`;
+    if (!dimOk) reason += `<p class="helper-text" style="margin-top: var(--space-xs);"><strong>Dimension Join issue:</strong> ${lab.whyWrongDim}</p>`;
+    fbEl.innerHTML = `
+      <div class="notice notice-error">
+        <div>
+          <strong>Re-check your grain and context</strong>
+          ${reason}
+        </div>
+      </div>`;
+  }
+}
+
+function renderMetricResult(isSolved, lab) {
+  const fbEl = document.getElementById('metric-feedback-panel');
+  if (!fbEl) return;
+  fbEl.innerHTML = `
+    <div class="notice notice-success" style="margin-bottom: var(--space-md);">
+      <div>
+        <strong>Verified Architecture: ${lab.correctFact}</strong>
+        <p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">${lab.whyCorrect}</p>
+      </div>
+    </div>
+    <span class="label" style="margin-bottom: var(--space-xs);">Evaluation SQL Query</span>
+    <pre class="sql-block">${escapeHtml(lab.sql)}</pre>
+  `;
+}
+
+// ============================================================
+// SECTION 02: FACT TABLE TYPES
+// ============================================================
+function selectFactType(idx) {
+  appState.activeFactTypeIdx = idx;
+  for (let i = 0; i < FACT_TYPES.length; i++) {
+    const tab = document.getElementById('ft-tab-' + i);
+    if (tab) {
+      tab.classList.toggle('is-active', i === idx);
+      tab.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+    }
+  }
+  const item = FACT_TYPES[idx];
+  const wrap = document.getElementById('fact-type-content');
+  if (!wrap) return;
+
+  const ths = item.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('');
+  const trs = item.rows.map(r => `<tr>${r.map(c => `<td class="mono-cell">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+
+  wrap.innerHTML = `
+    <div class="split-5-7">
+      <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+        <div class="layer-white">
+          <span class="label">Table Example &amp; Grain</span>
+          <p style="margin-top: var(--space-xs); margin-bottom: var(--space-xs);"><strong><code>${escapeHtml(item.example)}</code></strong></p>
+          <p class="helper-text" style="margin-bottom: 0;">${item.grain}</p>
+        </div>
+        <div class="why-box">
+          <span class="label">Why This Pattern Is Used</span>
+          <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: var(--space-sm); color: var(--on-surface);">${item.whyUsed}</p>
+          <span class="label">Watch Out</span>
+          <p class="helper-text" style="margin-top: var(--space-xs); margin-bottom: 0;">${item.whenNot}</p>
+        </div>
+      </div>
+
+      <div>
+        <span class="label" style="margin-bottom: var(--space-xs);">Sample Rows</span>
+        <div class="table-wrap" style="background: var(--background);">
+          <table class="data-table">
+            <thead><tr>${ths}</tr></thead>
+            <tbody>${trs}</tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+  saveAppState();
+}
+
+// ============================================================
+// SECTION 03: STAR VS SNOWFLAKE SCHEMA WORKBENCH
+// ============================================================
+function setSchemaMode(mode) {
+  appState.schemaMode = mode;
+  const starBtn = document.getElementById('btn-schema-star');
+  const snowBtn = document.getElementById('btn-schema-snowflake');
+  const diagramEl = document.getElementById('er-diagram-container');
+  const joinEl = document.getElementById('schema-join-count');
+  const dimEl = document.getElementById('schema-dim-count');
+  const ratEl = document.getElementById('schema-rationale-box');
+  const sqlEl = document.getElementById('schema-sql-preview');
+
+  if (starBtn) {
+    starBtn.className = mode === 'star' ? 'btn btn-primary btn-compact' : 'btn btn-secondary btn-compact';
+  }
+  if (snowBtn) {
+    snowBtn.className = mode === 'snowflake' ? 'btn btn-primary btn-compact' : 'btn btn-secondary btn-compact';
+  }
+
+  if (mode === 'star') {
+    if (joinEl) joinEl.textContent = `1 JOIN`;
+    if (dimEl) dimEl.textContent = `4 Tables`;
+    if (ratEl) {
+      ratEl.innerHTML = `
+        <span class="label">Why Star Schema Is Preferred in Interviews</span>
+        <p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">
+          <strong>Category metadata stays inside <code>dim_product</code>.</strong> Yes, category titles repeat across product rows, but dimension tables are small compared to 100M+ rows in <code>fact_orders</code>. Keeping product + category together eliminates an extra join, simplifies analyst SQL, and maximizes query speed.
+        </p>
+      `;
+    }
+    if (sqlEl) {
+      sqlEl.textContent = `-- Star Schema: 1 clean JOIN for category revenue
+SELECT
+  p.category_title,
+  SUM(f.order_amount) AS total_revenue
+FROM fact_orders f
+JOIN dim_product p
+  ON f.product_key = p.product_key
+GROUP BY p.category_title;`;
+    }
+  } else {
+    if (joinEl) joinEl.textContent = `2 JOINs`;
+    if (dimEl) dimEl.textContent = `5 Tables`;
+    if (ratEl) {
+      ratEl.innerHTML = `
+        <span class="label">When &amp; Why Snowflake Schema Is Used</span>
+        <p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">
+          <strong><code>dim_product</code> is normalized into <code>dim_product_category</code>.</strong> Use Snowflaking when category hierarchies have rich independent metadata (tax rules, category managers, deep multi-level trees) that update frequently, or when strict normalization is required to prevent category title anomalies.
+        </p>
+      `;
+    }
+    if (sqlEl) {
+      sqlEl.textContent = `-- Snowflake Schema: requires chained JOINs through dim_product
+SELECT
+  c.category_title,
+  SUM(f.order_amount) AS total_revenue
+FROM fact_orders f
+JOIN dim_product p
+  ON f.product_key = p.product_key
+JOIN dim_product_category c
+  ON p.category_key = c.category_key
+GROUP BY c.category_title;`;
+    }
+  }
+
+  if (diagramEl) {
+    diagramEl.innerHTML = buildSchemaSvg(mode);
+  }
+  saveAppState();
+}
+
+function buildSchemaSvg(mode) {
+  const isSnow = mode === 'snowflake';
+  const prodAttrs = isSnow
+    ? `<text x="394" y="84" class="er-text-col">PK product_key</text>
+       <text x="394" y="99" class="er-text-col">FK category_key</text>
+       <text x="394" y="114" class="er-text-col">size, color, weight</text>`
+    : `<text x="394" y="84" class="er-text-col">PK product_key</text>
+       <text x="394" y="99" class="er-text-col">size, color, weight</text>
+       <text x="394" y="114" class="er-text-col">category_title, meta</text>`;
+
+  const snowGroup = isSnow
+    ? `<path d="M 540 86 L 568 86" class="er-line-snow"/>
+       <text x="546" y="79" class="er-text-card">N:1</text>
+       <rect x="568" y="40" width="160" height="84" class="er-node-snow-rect"/>
+       <rect x="568" y="40" width="160" height="24" class="er-node-snow-header"/>
+       <text x="576" y="56" class="er-text-title">dim_product_category</text>
+       <text x="576" y="82" class="er-text-col">PK category_key</text>
+       <text x="576" y="97" class="er-text-col">category_title</text>
+       <text x="576" y="112" class="er-text-col">subcategory, meta</text>`
+    : ``;
+
+  const viewBoxW = isSnow ? 740 : 560;
+
+  return `
+    <svg class="er-svg" viewBox="0 0 ${viewBoxW} 360" role="img" aria-label="Grocery Orders ${isSnow ? 'Snowflake' : 'Star'} Schema Diagram">
+      <!-- Connector Lines -->
+      <path d="M 162 84 L 210 146" class="er-line-active"/>
+      <text x="176" y="102" class="er-text-card">1:N</text>
+
+      <path d="M 386 84 L 338 146" class="er-line-active"/>
+      <text x="358" y="102" class="er-text-card">1:N</text>
+
+      <path d="M 162 276 L 210 220" class="er-line-active"/>
+      <text x="176" y="264" class="er-text-card">1:N</text>
+
+      <path d="M 386 276 L 338 220" class="er-line-active"/>
+      <text x="358" y="264" class="er-text-card">1:N</text>
+
+      <!-- dim_customer (Top Left) -->
+      <rect x="14" y="40" width="154" height="88" class="er-node-rect"/>
+      <rect x="14" y="40" width="154" height="24" class="er-node-header"/>
+      <text x="22" y="56" class="er-text-title">dim_customer (WHO)</text>
+      <text x="22" y="84" class="er-text-col">PK customer_key</text>
+      <text x="22" y="99" class="er-text-col">name, segment</text>
+      <text x="22" y="114" class="er-text-col">city, address</text>
+
+      <!-- dim_product (Top Right) -->
+      <rect x="386" y="40" width="154" height="88" class="er-node-rect"/>
+      <rect x="386" y="40" width="154" height="24" class="er-node-header"/>
+      <text x="394" y="56" class="er-text-title">dim_product (WHAT)</text>
+      ${prodAttrs}
+
+      <!-- Central fact_orders -->
+      <rect x="196" y="128" width="158" height="114" class="er-node-fact-rect"/>
+      <rect x="196" y="128" width="158" height="24" class="er-node-fact-header"/>
+      <text x="204" y="144" class="er-text-title">fact_orders (CENTER)</text>
+      <text x="204" y="170" class="er-text-col">FK customer_key</text>
+      <text x="204" y="185" class="er-text-col">FK product_key</text>
+      <text x="204" y="200" class="er-text-col">FK date_key, store_key</text>
+      <text x="204" y="218" class="er-text-col">qty, order_amount</text>
+
+      <!-- dim_date (Bottom Left) -->
+      <rect x="14" y="242" width="154" height="88" class="er-node-rect"/>
+      <rect x="14" y="242" width="154" height="24" class="er-node-header"/>
+      <text x="22" y="258" class="er-text-title">dim_date (WHEN)</text>
+      <text x="22" y="286" class="er-text-col">PK date_key</text>
+      <text x="22" y="301" class="er-text-col">calendar_date</text>
+      <text x="22" y="316" class="er-text-col">quarter, is_holiday</text>
+
+      <!-- dim_store (Bottom Right) -->
+      <rect x="386" y="242" width="154" height="88" class="er-node-rect"/>
+      <rect x="386" y="242" width="154" height="24" class="er-node-header"/>
+      <text x="394" y="258" class="er-text-title">dim_store (WHERE)</text>
+      <text x="394" y="286" class="er-text-col">PK store_key</text>
+      <text x="394" y="301" class="er-text-col">store_name</text>
+      <text x="394" y="316" class="er-text-col">region, zip_code</text>
+
+      ${snowGroup}
+    </svg>
+  `;
+}
+
+// ============================================================
+// SECTION 04: SLOWLY CHANGING DIMENSIONS SIMULATOR
+// ============================================================
+function toggleScdChange() {
+  appState.scdChanged = !appState.scdChanged;
+  updateScdView();
+}
+
+function updateScdView() {
+  const scenEl = document.getElementById('scd-scenario-select');
+  const typeEl = document.getElementById('scd-type-select');
+  const btnEl = document.getElementById('btn-scd-trigger');
+  const tableEl = document.getElementById('scd-table-wrap');
+  const whyEl = document.getElementById('scd-why-box');
+  const auditEl = document.getElementById('scd-audit-notice');
+
+  if (scenEl) appState.scdScenario = scenEl.value;
+  if (typeEl) appState.scdType = typeEl.value;
+
+  const isAddress = appState.scdScenario === 'address';
+  const changed = appState.scdChanged;
+  const scdType = appState.scdType;
+
+  if (btnEl) {
+    btnEl.textContent = changed ? `Revert to Before Change (2025)` : `Apply 2026 Attribute Change`;
+  }
+
+  let headers = [];
+  let rows = [];
+  let whyText = ``;
+  let auditHtml = ``;
+
+  if (isAddress) {
+    if (scdType === 'type1') {
+      headers = [`customer_key`, `customer_id`, `name`, `city`];
+      rows = changed
+        ? [{ cells: [`101`, `C-44`, `Alice Chen`, `Seattle (Overwritten)`], cls: `row-selected` }]
+        : [{ cells: [`101`, `C-44`, `Alice Chen`, `Austin`], cls: `` }];
+      whyText = `<strong>Type 1 Overwrite:</strong> Simple and keeps 1 row per customer, used only when old values were data-entry typos or history does not matter.`;
+      auditHtml = changed
+        ? `<div class="notice notice-error"><div><strong>Historical Query Broken</strong><p class="helper-text" style="margin-top: var(--space-xs);">Query: <em>"2025 sales from Austin?"</em> returns <strong>$0</strong> because Alice's 2025 orders now point to Seattle.</p></div></div>`
+        : `<div class="notice notice-info"><div><strong>Initial State (2025)</strong><p class="helper-text" style="margin-top: var(--space-xs);">Click "Apply 2026 Attribute Change" to see how Type 1 overwrites Austin.</p></div></div>`;
+    } else if (scdType === 'type2') {
+      headers = [`customer_key (SK)`, `customer_id`, `city`, `effective_from`, `effective_to`, `is_current`];
+      rows = changed
+        ? [
+            { cells: [`101`, `C-44`, `Austin`, `2024-01-01`, `2025-12-31`, `FALSE`], cls: `row-dimmed` },
+            { cells: [`289`, `C-44`, `Seattle`, `2026-01-01`, `NULL`, `TRUE`], cls: `row-selected` }
+          ]
+        : [{ cells: [`101`, `C-44`, `Austin`, `2024-01-01`, `NULL`, `TRUE`], cls: `` }];
+      whyText = `<strong>Type 2 Historical Rows (Gold Standard):</strong> Creates a new surrogate key (<code>289</code>) and closes the old row's active window. Old fact rows stay linked to <code>101</code>; new 2026 orders link to <code>289</code>.`;
+      auditHtml = changed
+        ? `<div class="notice notice-success"><div><strong>Historical Query Accurate</strong><p class="helper-text" style="margin-top: var(--space-xs);">2025 orders joined to <code>customer_key = 101</code> still attribute to <strong>Austin</strong>, while 2026 orders attribute to <strong>Seattle</strong>.</p></div></div>`
+        : `<div class="notice notice-info"><div><strong>Initial State (2025)</strong><p class="helper-text" style="margin-top: var(--space-xs);">Active row has <code>effective_to = NULL</code>. Apply change to insert the 2026 Seattle row.</p></div></div>`;
+    } else {
+      headers = [`customer_key`, `customer_id`, `current_city`, `previous_city`];
+      rows = changed
+        ? [{ cells: [`101`, `C-44`, `Seattle`, `Austin`], cls: `row-selected` }]
+        : [{ cells: [`101`, `C-44`, `Austin`, `NULL`], cls: `` }];
+      whyText = `<strong>Type 3 Extra Column:</strong> Keeps 1 row and adds a <code>previous_city</code> column. Useful when analysts want instant "Before vs After" comparisons without extra joins.`;
+      auditHtml = changed
+        ? `<div class="notice notice-warning"><div><strong>Limited History Warning</strong><p class="helper-text" style="margin-top: var(--space-xs);">Retains Austin as <code>previous_city</code>, but if Alice moves again to Denver in 2027, Austin is permanently lost—and fact rows can't auto-join by date.</p></div></div>`
+        : `<div class="notice notice-info"><div><strong>Initial State (2025)</strong><p class="helper-text" style="margin-top: var(--space-xs);">Apply change to watch Type 3 shift Austin into <code>previous_city</code>.</p></div></div>`;
+    }
+  } else {
+    // Country rename scenario: Turkey -> Türkiye
+    if (scdType === 'type1') {
+      headers = [`country_key`, `iso_code`, `country_name`];
+      rows = changed
+        ? [{ cells: [`792`, `TR`, `Türkiye (Updated)`], cls: `row-selected` }]
+        : [{ cells: [`792`, `TR`, `Turkey`], cls: `` }];
+      whyText = `<strong>Type 1 Overwrite (Often Right for Official Renames!):</strong> When a country renames itself and executive dashboards want all historical and current TR sales consolidated under <em>Türkiye</em>, updating 1 row in <code>dim_country</code> propagates cleanly to millions of orders without touching fact tables.`;
+      auditHtml = changed
+        ? `<div class="notice notice-success"><div><strong>Unified Reporting Restated</strong><p class="helper-text" style="margin-top: var(--space-xs);">Because <code>fact_orders</code> stores integer <code>country_key = 792</code> (not text), updating 1 row cleanly restates all charts to <strong>Türkiye</strong>.</p></div></div>`
+        : `<div class="notice notice-info"><div><strong>Initial State</strong><p class="helper-text" style="margin-top: var(--space-xs);">Apply the official rename to see surrogate key resilience in action.</p></div></div>`;
+    } else if (scdType === 'type2') {
+      headers = [`country_key (SK)`, `iso_code`, `country_name`, `effective_from`, `effective_to`, `is_current`];
+      rows = changed
+        ? [
+            { cells: [`792`, `TR`, `Turkey`, `2000-01-01`, `2025-12-31`, `FALSE`], cls: `row-dimmed` },
+            { cells: [`904`, `TR`, `Türkiye`, `2026-01-01`, `NULL`, `TRUE`], cls: `row-selected` }
+          ]
+        : [{ cells: [`792`, `TR`, `Turkey`, `2000-01-01`, `NULL`, `TRUE`], cls: `` }];
+      whyText = `<strong>Type 2 for Legal/Compliance Audits:</strong> If contracts or legal filings require knowing the exact official name printed on a 2024 invoice, SCD Type 2 preserves "Turkey" for pre-2026 records and "Türkiye" going forward.`;
+      auditHtml = changed
+        ? `<div class="notice notice-warning"><div><strong>Split Reporting Note</strong><p class="helper-text" style="margin-top: var(--space-xs);">Multi-year queries grouping by <code>country_name</code> will now return <em>two</em> separate bars unless you group by <code>iso_code</code>.</p></div></div>`
+        : `<div class="notice notice-info"><div><strong>Initial State</strong><p class="helper-text" style="margin-top: var(--space-xs);">Apply the rename to see how Type 2 splits pre- and post-2026 labels.</p></div></div>`;
+    } else {
+      headers = [`country_key`, `iso_code`, `official_name`, `former_name`];
+      rows = changed
+        ? [{ cells: [`792`, `TR`, `Türkiye`, `Turkey`], cls: `row-selected` }]
+        : [{ cells: [`792`, `TR`, `Turkey`, `NULL`], cls: `` }];
+      whyText = `<strong>Type 3 Dual Label:</strong> Great for official renames! Keeps one unified <code>country_key = 792</code> while letting legacy search filters still match <code>former_name = 'Turkey'</code>.`;
+      auditHtml = changed
+        ? `<div class="notice notice-success"><div><strong>Best of Both for Country Renames</strong><p class="helper-text" style="margin-top: var(--space-xs);">All sales stay unified under one key while analysts can inspect or filter by the former name.</p></div></div>`
+        : `<div class="notice notice-info"><div><strong>Initial State</strong><p class="helper-text" style="margin-top: var(--space-xs);">Apply the rename to see Type 3 retain <code>former_name</code>.</p></div></div>`;
+    }
+  }
+
+  if (tableEl) {
+    const ths = headers.map(h => `<th>${escapeHtml(h)}</th>`).join('');
+    const trs = rows.map(r => `<tr class="${r.cls}">${r.cells.map(c => `<td class="mono-cell">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+    tableEl.innerHTML = `<table class="data-table"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+  }
+  if (whyEl) whyEl.innerHTML = `<span class="label">Architectural Rationale</span><p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">${whyText}</p>`;
+  if (auditEl) auditEl.innerHTML = auditHtml;
+
+  saveAppState();
+}
+
+// ============================================================
+// SECTION 05: CLARIFYING QUESTIONS SIMULATOR
+// ============================================================
+function toggleClarifying(key) {
+  appState.clarifying[key] = !appState.clarifying[key];
+  renderClarifying();
+  saveAppState();
+}
+
+function renderClarifying() {
+  const c = appState.clarifying;
+  const keys = ['carpool', 'scheduled', 'verify'];
+  keys.forEach(k => {
+    const btn = document.getElementById('cq-btn-' + k);
+    const pill = document.getElementById('cq-pill-' + k);
+    if (btn) btn.classList.toggle('is-enabled', !!c[k]);
+    if (pill) pill.textContent = c[k] ? `ENABLED` : `OFF`;
+  });
+
+  const out = document.getElementById('cq-output');
+  if (!out) return;
+
+  const tables = [`dim_driver`, `dim_rider`, `dim_vehicle`, `dim_date`];
+  const rationales = [];
+  let grainNote = `Single Ride Grain: 1 row in fact_rides = 1 driver trip = 1 rider request.`;
+
+  if (c.carpool) {
+    grainNote = `Carpool Split Grain: 1 row in fact_driver_trips (vehicle route) maps 1:N to fact_rider_bookings (individual rider fares &amp; pickups).`;
+    tables.unshift(`fact_driver_trips`, `fact_rider_bookings`);
+    rationales.push(`<strong>Carpool enabled:</strong> Because 2+ unrelated riders share 1 driver trip, storing <code>rider_id</code> directly on a single trip table would overwrite or duplicate vehicle distance. Splitting into <code>fact_driver_trips</code> + <code>fact_rider_bookings</code> keeps both driver mileage and individual rider fares exact.`);
+  } else {
+    tables.unshift(`fact_rides`);
+  }
+
+  if (c.scheduled) {
+    tables.push(`dim_booking_status`);
+    rationales.push(`<strong>Scheduled bookings enabled:</strong> Adds <code>scheduled_pickup_at</code>, <code>booking_created_at</code>, and cancellation reason keys so you can distinguish advance-booking no-shows from on-demand driver cancels.`);
+  }
+
+  if (c.verify) {
+    tables.push(`fact_driver_verifications`);
+    rationales.push(`<strong>Driver verification enabled:</strong> Onboarding (document checks, background status) is a separate business process—modeled in its own <code>fact_driver_verifications</code> table sharing the conformed <code>dim_driver</code>, never crammed into trip rows.`);
+  }
+
+  if (rationales.length === 0) {
+    rationales.push(`<strong>Baseline single-ride scope:</strong> Toggle any clarifying question above to watch how a single "Yes" forces new tables, keys, or grain splits.`);
+  }
+
+  out.innerHTML = `
+    <span class="label">Resulting Model Impact</span>
+    <p style="margin-top: var(--space-xs); margin-bottom: var(--space-sm);"><strong>Grain:</strong> <span class="helper-text">${grainNote}</span></p>
+    <div style="display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-bottom: var(--space-md);">
+      ${tables.map(t => `<span class="tag ${t.startsWith('fact') ? '' : 'tag-neutral'}">${escapeHtml(t)}</span>`).join('')}
+    </div>
+    <div class="list">
+      ${rationales.map(r => `<div class="helper-text" style="color: var(--on-surface);">${r}</div>`).join('')}
+    </div>
+  `;
+}
+
+// ============================================================
+// SECTION 06: 5 DOMAIN PRACTICE STUDIO
+// ============================================================
+function selectDomain(idx) {
+  appState.activeDomainIdx = idx;
+  for (let i = 0; i < DOMAIN_LABS.length; i++) {
+    const tab = document.getElementById('dom-tab-' + i);
+    if (tab) {
+      tab.classList.toggle('is-active', i === idx);
+      tab.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+    }
+  }
+  renderDomainStudio();
+  saveAppState();
+}
+
+function setDomainTabMode(mode) {
+  appState.domainTabMode = mode;
+  renderDomainStudio();
+  saveAppState();
+}
+
+function answerDomainQuestion(domainId, qIdx, optIdx) {
+  appState.domainAnswers[domainId + '_' + qIdx] = optIdx;
+  renderDomainStudio();
+  saveAppState();
+}
+
+function renderDomainStudio() {
+  const d = DOMAIN_LABS[appState.activeDomainIdx];
+  const panel = document.getElementById('domain-studio-panel');
+  if (!panel || !d) return;
+
+  const isPractice = appState.domainTabMode === 'practice';
+
+  let bodyHtml = ``;
+  if (isPractice) {
+    const qBlocks = d.questions.map((q, qi) => {
+      const key = d.id + '_' + qi;
+      const picked = appState.domainAnswers[key];
+      const hasPicked = typeof picked === 'number';
+      const optsHtml = q.options.map((opt, oi) => {
+        let cls = `choice-btn`;
+        let badge = ``;
+        if (hasPicked && picked === oi) {
+          cls += opt.correct ? ` is-correct` : ` is-wrong`;
+          badge = `<span class="tag ${opt.correct ? 'tag-success' : 'tag-error'}">${opt.correct ? 'Optimal' : 'Flaw'}</span>`;
+        }
+        return `<button type="button" class="${cls}" onclick="answerDomainQuestion('${d.id}', ${qi}, ${oi})">
+          <span>${opt.label}</span>
+          ${badge}
+        </button>`;
+      }).join('');
+
+      let feedbackHtml = ``;
+      if (hasPicked && q.options[picked]) {
+        const chosen = q.options[picked];
+        feedbackHtml = `
+          <div class="notice ${chosen.correct ? 'notice-success' : 'notice-error'}" style="margin-top: var(--space-sm);">
+            <div>
+              <strong>${chosen.correct ? 'Why this works' : 'Why this breaks'}</strong>
+              <p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">${chosen.why}</p>
+            </div>
+          </div>`;
+      }
+
+      return `
+        <div class="layer-white">
+          <span class="label">Architectural Decision ${qi + 1}</span>
+          <p style="font-weight: 600; margin-top: var(--space-xs); margin-bottom: var(--space-sm);">${q.prompt}</p>
+          <div class="choice-list">${optsHtml}</div>
+          ${feedbackHtml}
+        </div>
+      `;
+    }).join('');
+
+    bodyHtml = `<div class="split-6-6">${qBlocks}</div>`;
+  } else {
+    const tableCards = d.tables.map(t => `
+      <div class="layer-white">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-xs);">
+          <strong><code>${escapeHtml(t.name)}</code></strong>
+          <span class="tag ${t.role.startsWith('Fact') ? '' : 'tag-neutral'}">${escapeHtml(t.role)}</span>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: var(--space-xs);">
+          ${t.cols.map(col => `<code style="font-family: var(--font-label); font-size: 0.75rem; background: var(--surface-container); padding: var(--space-xs) var(--space-sm);">${escapeHtml(col)}</code>`).join('')}
+        </div>
+      </div>
+    `).join('');
+
+    const whyNotes = d.whyTableNotes.map(n => `<div class="helper-text" style="color: var(--on-surface);">${escapeHtml(n)}</div>`).join('');
+
+    bodyHtml = `
+      <div class="schema-card-wrap">
+        <div class="split-6-6">
+          <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
+            <span class="label">Tables, Keys &amp; Attributes</span>
+            ${tableCards}
+          </div>
+          <div style="display: flex; flex-direction: column; gap: var(--space-md);">
+            <div class="why-box">
+              <span class="label">Why These Tables &amp; Grains Were Chosen</span>
+              <div class="list" style="margin-top: var(--space-xs);">${whyNotes}</div>
+            </div>
+            <div>
+              <span class="label" style="margin-bottom: var(--space-xs);">Evaluation SQL Query</span>
+              <pre class="sql-block">${escapeHtml(d.sql)}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  panel.innerHTML = `
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-md); margin-bottom: var(--space-lg); border-bottom: var(--rule); padding-bottom: var(--space-md);">
+      <div>
+        <span class="label">Domain Blueprint</span>
+        <h3 class="subhead" style="margin-top: var(--space-xs);">${escapeHtml(d.name)}</h3>
+        <p class="helper-text" style="margin-bottom: var(--space-xs);">${escapeHtml(d.summary)}</p>
+        <span class="label" style="color: var(--primary);">Grain: ${escapeHtml(d.grain)}</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-compact ${isPractice ? 'btn-primary' : 'btn-secondary'}" onclick="setDomainTabMode('practice')">Practice Challenges</button>
+        <button type="button" class="btn btn-compact ${!isPractice ? 'btn-primary' : 'btn-secondary'}" onclick="setDomainTabMode('blueprint')">Full Schema &amp; SQL</button>
+      </div>
+    </div>
+    ${bodyHtml}
+  `;
+}
+
+// ============================================================
+// SECTION 07: CHECKLIST & RUBRIC QUIZ
+// ============================================================
+function toggleChecklistItem(id) {
+  appState.checklist[id] = !appState.checklist[id];
+  renderChecklist();
+  saveAppState();
+}
+
+function renderChecklist() {
+  const wrap = document.getElementById('checklist-container');
+  if (!wrap) return;
+  wrap.innerHTML = CHECKLIST_DOMAINS.map(item => {
+    const checked = !!appState.checklist[item.id];
+    return `
+      <label class="check-item ${checked ? 'is-checked' : ''}">
+        <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklistItem('${item.id}')">
+        <span>${escapeHtml(item.label)}</span>
+      </label>
+    `;
+  }).join('');
+}
+
+function answerRubricQuiz(qId, optIdx) {
+  appState.rubricAnswers[qId] = optIdx;
+  renderRubricQuiz();
+  saveAppState();
+}
+
+function renderRubricQuiz() {
+  const wrap = document.getElementById('rubric-quiz-container');
+  if (!wrap) return;
+
+  wrap.innerHTML = RUBRIC_QUIZ.map(q => {
+    const picked = appState.rubricAnswers[q.id];
+    const hasPicked = typeof picked === 'number';
+    const optsHtml = q.options.map((opt, oi) => {
+      let cls = `choice-btn`;
+      let badge = ``;
+      if (hasPicked && picked === oi) {
+        cls += opt.correct ? ` is-correct` : ` is-wrong`;
+        badge = `<span class="tag ${opt.correct ? 'tag-success' : 'tag-error'}">${opt.correct ? 'Correct' : 'Review'}</span>`;
+      }
+      return `<button type="button" class="${cls}" onclick="answerRubricQuiz('${q.id}', ${oi})">
+        <span>${escapeHtml(opt.label)}</span>
+        ${badge}
+      </button>`;
+    }).join('');
+
+    let fb = ``;
+    if (hasPicked && q.options[picked]) {
+      const c = q.options[picked];
+      fb = `
+        <div class="notice ${c.correct ? 'notice-success' : 'notice-error'}" style="margin-top: var(--space-sm);">
+          <div>
+            <strong>${c.correct ? 'Sound Reasoning' : 'Modeling Gap'}</strong>
+            <p class="helper-text" style="margin-top: var(--space-xs); color: var(--on-surface);">${escapeHtml(c.why)}</p>
+          </div>
+        </div>`;
+    }
+
+    return `
+      <div class="layer-white">
+        <p style="font-weight: 600; margin-bottom: var(--space-sm);">${escapeHtml(q.question)}</p>
+        <div class="choice-list">${optsHtml}</div>
+        ${fb}
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// HELPERS & INITIALIZATION
+// ============================================================
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderAll() {
+  // Sync controls from state before rendering sections
+  const scenEl = document.getElementById('scd-scenario-select');
+  const typeEl = document.getElementById('scd-type-select');
+  if (scenEl) scenEl.value = appState.scdScenario || 'address';
+  if (typeEl) typeEl.value = appState.scdType || 'type2';
+
+  selectMetricLab(appState.activeMetricIdx || 0);
+  selectFactType(appState.activeFactTypeIdx || 0);
+  setSchemaMode(appState.schemaMode || 'star');
+  updateScdView();
+  renderClarifying();
+  selectDomain(appState.activeDomainIdx || 0);
+  renderChecklist();
+  renderRubricQuiz();
+  updateMasteryUI();
+
+  if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+    lucide.createIcons();
+  }
+}
+
+async function initApp() {
+  try {
+    if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+      const saved = await window.notebookAppApi.getAppState();
+      if (saved && typeof saved === 'object') {
+        appState = Object.assign(JSON.parse(JSON.stringify(DEFAULT_STATE)), saved);
+      }
+    }
+  } catch (err) {
+    // Fallback cleanly to default state
+  }
+
+  renderAll();
+
+  try {
+    if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === 'function') {
+      window.notebookAppApi.notifyAppReady();
+    }
+  } catch (err) {
+    // Ignore outside shim
+  }
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
